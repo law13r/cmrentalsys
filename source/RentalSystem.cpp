@@ -33,29 +33,29 @@ void warn(const std::string& file, std::size_t lineNo, const std::string& messag
 }
 
 // Читает все строки файла. Если файла нет (первый запуск) — возвращает пустой список.
-std::vector<std::string> readLines(const std::string& path) {
+std::vector<std::string> readLines(const std::filesystem::path& path) {
     std::vector<std::string> lines;
 
     std::error_code ec;
     const bool exists = std::filesystem::exists(path, ec);
-    if (ec) throw FileException("Не удалось проверить файл: " + path + " (" + ec.message() + ")");
+    if (ec) throw FileException(std::format("Не удалось проверить файл: {} ({})", path.string(), ec.message()));
     if (!exists) return lines;
 
     std::ifstream in(path);
-    if (!in) throw FileException("Не удалось открыть файл для чтения: " + path);
+    if (!in) throw FileException(std::format("Не удалось открыть файл для чтения: {}", path.string()));
 
     std::string line;
     while (std::getline(in, line)) {
         if (!line.empty() && line.back() == '\r') line.pop_back(); // файлы, правленные в Windows
         lines.push_back(line);
     }
-    if (in.bad()) throw FileException("Ошибка чтения файла: " + path);
+    if (in.bad()) throw FileException(std::format("Ошибка чтения файла: {}", path.string()));
     return lines;
 }
 
 // Безопасная запись: сначала во временный файл, затем замена основного.
 // При сбое старое содержимое файла не теряется.
-void writeLines(const std::string& path, const std::vector<std::string>& lines) {
+void writeLines(const std::filesystem::path& path, const std::vector<std::string>& lines) {
     std::filesystem::path tmp = path;
     tmp += ".tmp";
     {
@@ -70,7 +70,7 @@ void writeLines(const std::string& path, const std::vector<std::string>& lines) 
     if (ec) {
         const std::string reason = ec.message();
         std::filesystem::remove(tmp, ec);
-        throw FileException("Не удалось сохранить файл " + path + " (" + reason + ")");
+        throw FileException(std::format("Не удалось сохранить файл {} ({})", path.string(), reason));
     }
 }
 
@@ -104,16 +104,14 @@ std::optional<double> tryParseDouble(const std::string& s) {
 
 int readInt(const std::string& prompt, int minV, int maxV) {
     while (true) {
-        const auto v = tryParseInt(readLine(prompt));
-        if (v && *v >= minV && *v <= maxV) return *v;
+        if (const auto v = tryParseInt(readLine(prompt)); v && *v >= minV && *v <= maxV) return *v;
         std::cout << "Введите целое число от " << minV << " до " << maxV << ".\n";
     }
 }
 
 double readDouble(const std::string& prompt, double minV) {
     while (true) {
-        const auto v = tryParseDouble(readLine(prompt));
-        if (v && *v >= minV) return *v;
+        if (const auto v = tryParseDouble(readLine(prompt)); v && *v >= minV) return *v;
         std::cout << "Введите число не меньше " << minV << ".\n";
     }
 }
