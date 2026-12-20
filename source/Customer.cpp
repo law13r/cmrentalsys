@@ -27,13 +27,13 @@ void Customer::setFullName(const std::string& newName) {
     fullName = newName;
 }
 
-void Customer::validatePassword(const std::string& password) {
+void Customer::validatePassword(std::string_view password) {
     if (password.size() < 4)
         throw ValidationException("Пароль должен быть не короче 4 символов");
 }
 
-std::string Customer::hashPassword(const std::string& password) {
-    return std::to_string(std::hash<std::string>{}(password));
+std::string Customer::hashPassword(std::string_view password) {
+    return std::to_string(std::hash<std::string_view>{}(password));
 }
 
 void Customer::changePassword(const std::string& newPassword) {
@@ -41,7 +41,7 @@ void Customer::changePassword(const std::string& newPassword) {
     passwordHash = hashPassword(newPassword);
 }
 
-bool Customer::checkPassword(const std::string& password) const {
+bool Customer::checkPassword(std::string_view password) const {
     return passwordHash == hashPassword(password);
 }
 

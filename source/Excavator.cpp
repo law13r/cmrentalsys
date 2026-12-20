@@ -11,7 +11,7 @@ std::string Excavator::getSpecs() const {
 
 double Excavator::calculateCost(int days) const {
     requireValidDays(days);
-    double cost = dailyRate * days;
+    double cost = getDailyRate() * days;
     if (days >= 7) cost *= 0.90;
     return cost;
 }

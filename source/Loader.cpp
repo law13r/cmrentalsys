@@ -11,7 +11,7 @@ std::string Loader::getSpecs() const {
 
 double Loader::calculateCost(int days) const {
     requireValidDays(days);
-    double cost = dailyRate * days;
+    double cost = getDailyRate() * days;
     if (days >= 10) cost *= 0.90;
     return cost;
 }

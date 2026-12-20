@@ -12,7 +12,7 @@ std::string ConcreteMixer::getSpecs() const {
 double ConcreteMixer::calculateCost(int days) const {
     requireValidDays(days);
     const double washFee = 30.0;
-    return dailyRate * days + washFee;
+    return getDailyRate() * days + washFee;
 }
 
 std::string ConcreteMixer::serializeExtras() const {

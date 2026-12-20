@@ -15,12 +15,14 @@
 #include "Excavator.h"
 #include "Loader.h"
 #include <algorithm>
-#include <ctime>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
-#include <iomanip>
+#include <format>
 #include <iostream>
+#include <optional>
 #include <sstream>
+#include <stdexcept>
 #include <system_error>
 
 namespace {
@@ -54,13 +56,14 @@ std::vector<std::string> readLines(const std::string& path) {
 // Безопасная запись: сначала во временный файл, затем замена основного.
 // При сбое старое содержимое файла не теряется.
 void writeLines(const std::string& path, const std::vector<std::string>& lines) {
-    const std::string tmp = path + ".tmp";
+    std::filesystem::path tmp = path;
+    tmp += ".tmp";
     {
         std::ofstream out(tmp, std::ios::trunc);
-        if (!out) throw FileException("Не удалось открыть файл для записи: " + tmp);
+        if (!out) throw FileException(std::format("Не удалось открыть файл для записи: {}", tmp.string()));
         for (const auto& l : lines) out << l << '\n';
         out.flush();
-        if (!out) throw FileException("Ошибка записи в файл: " + tmp);
+        if (!out) throw FileException(std::format("Ошибка записи в файл: {}", tmp.string()));
     }
     std::error_code ec;
     std::filesystem::rename(tmp, path, ec);
@@ -68,6 +71,59 @@ void writeLines(const std::string& path, const std::vector<std::string>& lines) 
         const std::string reason = ec.message();
         std::filesystem::remove(tmp, ec);
         throw FileException("Не удалось сохранить файл " + path + " (" + reason + ")");
+    }
+}
+
+// ======================= Ввод =======================
+// InputClosedException, если поток ввода закрыт
+std::string readLine(const std::string& prompt) {
+    std::string s;
+    std::cout << prompt;
+    if (!std::getline(std::cin, s)) throw InputClosedException("Поток ввода закрыт");
+    if (!s.empty() && s.back() == '\r') s.pop_back();
+    // символ '|' — разделитель в файлах, в данных он недопустим
+    std::ranges::replace(s, '|', '/');
+    return s;
+}
+
+std::optional<int> tryParseInt(const std::string& s) {
+    try {
+        return parseInt(s, "ввод");
+    } catch (const DataFormatException&) {
+        return std::nullopt; // некорректный ввод — вызывающий запросит повторно
+    }
+}
+
+std::optional<double> tryParseDouble(const std::string& s) {
+    try {
+        return parseDouble(s, "ввод");
+    } catch (const DataFormatException&) {
+        return std::nullopt;
+    }
+}
+
+int readInt(const std::string& prompt, int minV, int maxV) {
+    while (true) {
+        const auto v = tryParseInt(readLine(prompt));
+        if (v && *v >= minV && *v <= maxV) return *v;
+        std::cout << "Введите целое число от " << minV << " до " << maxV << ".\n";
+    }
+}
+
+double readDouble(const std::string& prompt, double minV) {
+    while (true) {
+        const auto v = tryParseDouble(readLine(prompt));
+        if (v && *v >= minV) return *v;
+        std::cout << "Введите число не меньше " << minV << ".\n";
+    }
+}
+
+std::string currentDate() {
+    try {
+        const std::chrono::zoned_time local{std::chrono::current_zone(), std::chrono::system_clock::now()};
+        return std::format("{:%Y-%m-%d}", local);
+    } catch (const std::runtime_error&) {
+        throw RentalException("Не удалось получить текущую дату");
     }
 }
 
@@ -121,9 +177,8 @@ void RentalSystem::loadOrders() {
         if (lines[i].empty()) continue;
         try {
             Order o = Order::deserialize(lines[i]);
-            const bool duplicate = std::any_of(orders.begin(), orders.end(),
-                [&o](const Order& other) { return other.id == o.id; });
-            if (duplicate) throw DataFormatException("повторяющийся ID заказа");
+            if (std::ranges::any_of(orders, [&o](const Order& other) { return other.id == o.id; }))
+                throw DataFormatException("повторяющийся ID заказа");
             orders.push_back(o);
         } catch (const RentalException& e) {
             warn(ordersFile, i + 1, e.what());
@@ -154,17 +209,17 @@ void RentalSystem::saveAll() const { saveEquipment(); saveCustomers(); saveOrder
 
 // ======================= Поиск и идентификаторы =======================
 Equipment* RentalSystem::findEquipment(int id) {
-    for (auto& e : equipment) if (e->getId() == id) return e.get();
+    for (const auto& e : equipment) if (e->getId() == id) return e.get();
     return nullptr;
 }
 
 Equipment& RentalSystem::requireEquipment(int id) {
     Equipment* e = findEquipment(id);
-    if (!e) throw NotFoundException("Техника с ID " + std::to_string(id) + " не найдена");
+    if (!e) throw NotFoundException(std::format("Техника с ID {} не найдена", id));
     return *e;
 }
 
-Customer* RentalSystem::findCustomerByLogin(const std::string& loginName) {
+Customer* RentalSystem::findCustomerByLogin(std::string_view loginName) {
     for (auto& c : customers) if (c.getLogin() == loginName) return &c;
     return nullptr;
 }
@@ -192,63 +247,10 @@ int RentalSystem::nextOrderId() const {
     return m + 1;
 }
 
-// ======================= Ввод =======================
-std::string RentalSystem::readLine(const std::string& prompt) {
-    std::string s;
-    std::cout << prompt;
-    if (!std::getline(std::cin, s)) throw InputClosedException("Поток ввода закрыт");
-    if (!s.empty() && s.back() == '\r') s.pop_back();
-    // символ '|' — разделитель в файлах, в данных он недопустим
-    std::replace(s.begin(), s.end(), '|', '/');
-    return s;
-}
-
-int RentalSystem::readInt(const std::string& prompt, int minV, int maxV) {
-    while (true) {
-        const std::string s = readLine(prompt);
-        try {
-            const int v = parseInt(s, "ввод");
-            if (v >= minV && v <= maxV) return v;
-        } catch (const DataFormatException&) {
-            // некорректный ввод — запрашиваем повторно
-        }
-        std::cout << "Введите целое число от " << minV << " до " << maxV << ".\n";
-    }
-}
-
-double RentalSystem::readDouble(const std::string& prompt, double minV) {
-    while (true) {
-        const std::string s = readLine(prompt);
-        try {
-            const double v = parseDouble(s, "ввод");
-            if (v >= minV) return v;
-        } catch (const DataFormatException&) {
-            // некорректный ввод — запрашиваем повторно
-        }
-        std::cout << "Введите число не меньше " << minV << ".\n";
-    }
-}
-
-std::string RentalSystem::currentDate() {
-    const std::time_t t = std::time(nullptr);
-    std::tm tmLocal{};
-#ifdef _WIN32
-    if (localtime_s(&tmLocal, &t) != 0)   // MSVC: безопасная версия (аргументы: tm*, time_t*)
-        throw RentalException("Не удалось получить текущую дату");
-#else
-    if (localtime_r(&t, &tmLocal) == nullptr)   // Linux/macOS
-        throw RentalException("Не удалось получить текущую дату");
-#endif
-    char buf[16];
-    if (std::strftime(buf, sizeof(buf), "%Y-%m-%d", &tmLocal) == 0)
-        throw RentalException("Не удалось отформатировать дату");
-    return buf;
-}
-
 // ======================= Пользователи =======================
 void RentalSystem::registerCustomer() {
     const std::string userLogin = readLine("Логин: ");
-    if (userLogin.empty() || userLogin.find(' ') != std::string::npos)
+    if (userLogin.empty() || userLogin.contains(' '))
         throw ValidationException("Логин не должен быть пустым или содержать пробелы");
     if (findCustomerByLogin(userLogin))
         throw ValidationException("Такой логин уже занят");
@@ -345,11 +347,10 @@ void RentalSystem::removeEquipment() {
     const int id = readInt("ID для удаления (0 - отмена): ", 0, 1000000);
     if (id == 0) return;
 
-    const Equipment& e = requireEquipment(id);
-    if (!e.isAvailable())
+    if (const Equipment& e = requireEquipment(id); !e.isAvailable())
         throw BusinessRuleException("Нельзя удалить технику, находящуюся в аренде");
 
-    const auto it = std::find_if(equipment.begin(), equipment.end(),
+    const auto it = std::ranges::find_if(equipment,
         [id](const std::unique_ptr<Equipment>& p) { return p->getId() == id; });
     const auto index = it - equipment.begin();
     std::unique_ptr<Equipment> removed = std::move(equipment[static_cast<std::size_t>(index)]);
@@ -375,7 +376,7 @@ void RentalSystem::rentEquipment() {
 
     const int days = readInt("Количество суток (1-365): ", 1, 365);
     const double cost = e.calculateCost(days);
-    std::cout << "Итоговая стоимость: " << std::fixed << std::setprecision(2) << cost << "\n";
+    std::cout << std::format("Итоговая стоимость: {:.2f}\n", cost);
     if (readLine("Подтвердить аренду? (y/n): ") != "y") {
         std::cout << "Аренда отменена.\n";
         return;
@@ -408,7 +409,7 @@ void RentalSystem::returnEquipment() {
     const int id = readInt("ID заказа для возврата (0 - отмена): ", 0, 1000000);
     if (id == 0) return;
 
-    const auto it = std::find_if(orders.begin(), orders.end(), [&](const Order& o) {
+    const auto it = std::ranges::find_if(orders, [&](const Order& o) {
         return o.id == id && o.customerId == current->getId() && !o.returned;
     });
     if (it == orders.end())
@@ -436,10 +437,9 @@ void RentalSystem::showMyOrders() const {
     bool any = false;
     for (const auto& o : orders) {
         if (o.customerId != current->getId()) continue;
-        std::cout << "Заказ #" << o.id << " | техника ID " << o.equipmentId
-                  << " | " << o.days << " сут. | " << std::fixed << std::setprecision(2)
-                  << o.totalCost << " | с " << o.startDate
-                  << " | " << (o.returned ? "возвращена" : "активен") << "\n";
+        std::cout << std::format("Заказ #{} | техника ID {} | {} сут. | {:.2f} | с {} | {}\n",
+                                 o.id, o.equipmentId, o.days, o.totalCost, o.startDate,
+                                 o.returned ? "возвращена" : "активен");
         any = true;
     }
     if (!any) std::cout << "(нет заказов)\n";
@@ -449,13 +449,12 @@ void RentalSystem::showAllOrders() const {
     std::cout << "\n--- Все заказы ---\n";
     double revenue = 0;
     for (const auto& o : orders) {
-        std::cout << "Заказ #" << o.id << " | клиент ID " << o.customerId
-                  << " | техника ID " << o.equipmentId << " | " << o.days << " сут. | "
-                  << std::fixed << std::setprecision(2) << o.totalCost
-                  << " | " << o.startDate << " | " << (o.returned ? "возвращена" : "активен") << "\n";
+        std::cout << std::format("Заказ #{} | клиент ID {} | техника ID {} | {} сут. | {:.2f} | {} | {}\n",
+                                 o.id, o.customerId, o.equipmentId, o.days, o.totalCost, o.startDate,
+                                 o.returned ? "возвращена" : "активен");
         revenue += o.totalCost;
     }
-    std::cout << "Общая сумма заказов: " << revenue << "\n";
+    std::cout << std::format("Общая сумма заказов: {:.2f}\n", revenue);
 }
 
 // ======================= Меню =======================
@@ -501,7 +500,7 @@ void RentalSystem::run() {
     // Если данные не удалось прочитать, продолжать нельзя: последующее сохранение затёрло бы файлы
     try {
         loadAll();
-    } catch (const std::exception& e) {
+    } catch (const RentalException& e) {
         std::cerr << "Критическая ошибка загрузки данных: " << e.what() << "\n";
         return;
     }
@@ -517,14 +516,12 @@ void RentalSystem::run() {
             running = false;
         } catch (const RentalException& e) {
             std::cerr << "Ошибка: " << e.what() << "\n";
-        } catch (const std::exception& e) {
-            std::cerr << "Непредвиденная ошибка: " << e.what() << "\n";
         }
     }
 
     try {
         saveAll();
-    } catch (const std::exception& e) {
+    } catch (const RentalException& e) {
         std::cerr << "Не удалось сохранить данные при выходе: " << e.what() << "\n";
     }
 }

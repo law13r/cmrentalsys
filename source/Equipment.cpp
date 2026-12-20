@@ -6,7 +6,7 @@
 #include "Crane.h"
 #include "Excavator.h"
 #include "Loader.h"
-#include <iomanip>
+#include <format>
 #include <sstream>
 
 std::vector<std::string> splitString(const std::string& s, char delim) {
@@ -37,13 +37,9 @@ double Equipment::calculateCost(int days) const {
 }
 
 void Equipment::print(std::ostream& os) const {
-    os << std::left << std::setw(4) << id
-       << std::setw(15) << getType()
-       << std::setw(22) << name
-       << std::right << std::setw(9) << std::fixed << std::setprecision(2) << dailyRate << "/сут  "
-       // оба слова по 8 символов; setw для кириллицы в UTF-8 считает байты, поэтому отступ задан вручную
-       << "  " << (available ? "свободна" : "в аренде") << "  "
-       << getSpecs() << "\n";
+    // оба слова по 8 символов, поэтому отступ вокруг статуса задан вручную
+    os << std::format("{:<4}{:<15}{:<22}{:>9.2f}/сут    {}  {}\n",
+                      id, getType(), name, dailyRate, available ? "свободна" : "в аренде", getSpecs());
 }
 
 // Формат: Тип|id|название|тариф|доступность|доп.поля...

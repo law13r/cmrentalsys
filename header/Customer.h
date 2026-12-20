@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include <string_view>
 
 class Customer {
     int id;
@@ -23,7 +24,7 @@ public:
     void setPhone(const std::string& newPhone);
     void setFullName(const std::string& newName);
     void changePassword(const std::string& newPassword);   // ValidationException, если пароль слабый
-    bool checkPassword(const std::string& password) const;
+    bool checkPassword(std::string_view password) const;
 
     // Формат строки: id|login|hash|ФИО|телефон|admin
     std::string serialize() const;
@@ -31,8 +32,8 @@ public:
     static Customer deserialize(const std::string& line);
 
     // Проверка требований к паролю (ValidationException)
-    static void validatePassword(const std::string& password);
+    static void validatePassword(std::string_view password);
 
     // Хеширование пароля (учебный вариант на std::hash)
-    static std::string hashPassword(const std::string& password);
+    static std::string hashPassword(std::string_view password);
 };

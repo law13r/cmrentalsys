@@ -14,7 +14,7 @@ std::string Crane::getSpecs() const {
 double Crane::calculateCost(int days) const {
     requireValidDays(days);
     const double mobilizationFee = 200.0;
-    return dailyRate * days * 1.15 + mobilizationFee;
+    return getDailyRate() * days * 1.15 + mobilizationFee;
 }
 
 std::string Crane::serializeExtras() const {

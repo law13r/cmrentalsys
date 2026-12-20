@@ -7,7 +7,7 @@
 
 // ======================= Базовый класс =======================
 class Equipment {
-protected:
+private:
     int id;
     std::string name;
     double dailyRate;   // базовая стоимость аренды в сутки

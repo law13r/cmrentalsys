@@ -1,18 +1,19 @@
 #pragma once
 #include "ValidationException.h"
 #include <cmath>
-#include <string>
+#include <format>
+#include <string_view>
 
 // Вспомогательные проверки значений: при нарушении бросают ValidationException
 
-inline void requirePositive(double value, const std::string& field) {
+inline void requirePositive(double value, std::string_view field) {
     if (!std::isfinite(value) || value <= 0.0)
-        throw ValidationException("Поле «" + field + "» должно быть больше нуля");
+        throw ValidationException(std::format("Поле «{}» должно быть больше нуля", field));
 }
 
-inline void requireNotEmpty(const std::string& value, const std::string& field) {
+inline void requireNotEmpty(std::string_view value, std::string_view field) {
     if (value.empty())
-        throw ValidationException("Поле «" + field + "» не должно быть пустым");
+        throw ValidationException(std::format("Поле «{}» не должно быть пустым", field));
 }
 
 inline void requireValidDays(int days) {

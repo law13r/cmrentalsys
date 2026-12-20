@@ -4,6 +4,7 @@
 #include "Order.h"
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 class RentalSystem {
@@ -28,7 +29,7 @@ class RentalSystem {
     // Поиск
     Equipment* findEquipment(int id);
     Equipment& requireEquipment(int id);               // NotFoundException
-    Customer* findCustomerByLogin(const std::string& loginName);
+    Customer* findCustomerByLogin(std::string_view loginName);
     Customer* findCustomerById(int id);
     int nextEquipmentId() const;
     int nextCustomerId() const;
@@ -51,16 +52,10 @@ class RentalSystem {
     void customerMenu();
     void adminMenu();
 
-    // Ввод (InputClosedException, если поток ввода закрыт)
-    static std::string readLine(const std::string& prompt);
-    static int readInt(const std::string& prompt, int minV, int maxV);
-    static double readDouble(const std::string& prompt, double minV);
-    static std::string currentDate();
-
 public:
-    RentalSystem(const std::string& equipmentPath = "equipment.txt",
-                 const std::string& customersPath = "customers.txt",
-                 const std::string& ordersPath = "orders.txt");
+    explicit RentalSystem(const std::string& equipmentPath = "equipment.txt",
+                           const std::string& customersPath = "customers.txt",
+                           const std::string& ordersPath = "orders.txt");
 
     // Система хранит указатель на текущего пользователя, поэтому копирование запрещено
     RentalSystem(const RentalSystem&) = delete;
