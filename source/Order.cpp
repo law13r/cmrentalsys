@@ -31,7 +31,13 @@ Order Order::deserialize(const std::string& line) {
         throw DataFormatException("Срок аренды в заказе должен быть положительным");
     if (o.totalCost < 0)
         throw DataFormatException("Стоимость заказа не может быть отрицательной");
-    if (o.startDate.empty())
-        throw DataFormatException("В заказе не указана дата начала аренды");
+    const auto start = Date::tryParse(f[5]);
+    if (!start)
+        throw DataFormatException("Некорректная дата начала аренды: '" + f[5] + "'");
+    o.startDate = start->toString(); // приводим к единому виду ГГГГ-ММ-ДД
     return o;
 }
+
+Date Order::start() const { return Date::parse(startDate); }
+
+Date Order::end() const { return start().plusDays(days); }

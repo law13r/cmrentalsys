@@ -2,8 +2,8 @@
 #include "DataFormatException.h"
 #include "Equipment.h" // splitString
 #include "Parsing.h"
+#include "PasswordHasher.h"
 #include "Validation.h"
-#include <functional>
 #include <sstream>
 
 Customer::Customer(int customerId, const std::string& userLogin, const std::string& hash,
@@ -32,17 +32,21 @@ void Customer::validatePassword(std::string_view password) {
         throw ValidationException("Пароль должен быть не короче 4 символов");
 }
 
-std::string Customer::hashPassword(std::string_view password) {
-    return std::to_string(std::hash<std::string_view>{}(password));
-}
-
 void Customer::changePassword(const std::string& newPassword) {
     validatePassword(newPassword);
-    passwordHash = hashPassword(newPassword);
+    passwordHash = PasswordHasher::hash(newPassword);
 }
 
 bool Customer::checkPassword(std::string_view password) const {
-    return passwordHash == hashPassword(password);
+    return PasswordHasher::verify(password, passwordHash);
+}
+
+bool Customer::passwordNeedsUpgrade() const {
+    return PasswordHasher::needsUpgrade(passwordHash);
+}
+
+void Customer::upgradePasswordHash(std::string_view password) {
+    passwordHash = PasswordHasher::hash(password);
 }
 
 std::string Customer::serialize() const {

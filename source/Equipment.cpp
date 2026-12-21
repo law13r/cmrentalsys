@@ -1,11 +1,4 @@
 #include "Equipment.h"
-#include "DataFormatException.h"
-#include "Parsing.h"
-#include "Bulldozer.h"
-#include "ConcreteMixer.h"
-#include "Crane.h"
-#include "Excavator.h"
-#include "Loader.h"
 #include <format>
 #include <sstream>
 
@@ -48,37 +41,4 @@ std::string Equipment::serialize() const {
     os << getType() << '|' << id << '|' << name << '|' << dailyRate << '|'
        << (available ? 1 : 0) << '|' << serializeExtras();
     return os.str();
-}
-
-std::unique_ptr<Equipment> Equipment::deserialize(const std::string& line) {
-    const auto f = splitString(line, '|');
-    if (f.size() < 6)
-        throw DataFormatException("Недостаточно полей в записи о технике");
-
-    const std::string& type = f[0];
-    const int itemId = parseInt(f[1], "ID");
-    const std::string& itemName = f[2];
-    const double itemRate = parseDouble(f[3], "тариф");
-    const bool itemAvailable = parseBool(f[4], "доступность");
-
-    if (type == "Excavator")
-        return std::make_unique<Excavator>(itemId, itemName, itemRate, parseDouble(f[5], "объём ковша"), itemAvailable);
-
-    if (type == "Crane") {
-        if (f.size() < 7) throw DataFormatException("Недостаточно полей для автокрана");
-        return std::make_unique<Crane>(itemId, itemName, itemRate, parseDouble(f[5], "грузоподъёмность"),
-                                       parseDouble(f[6], "длина стрелы"), itemAvailable);
-    }
-    if (type == "Bulldozer") {
-        if (f.size() < 7) throw DataFormatException("Недостаточно полей для бульдозера");
-        return std::make_unique<Bulldozer>(itemId, itemName, itemRate, parseDouble(f[5], "ширина отвала"),
-                                           parseInt(f[6], "мощность"), itemAvailable);
-    }
-    if (type == "ConcreteMixer")
-        return std::make_unique<ConcreteMixer>(itemId, itemName, itemRate, parseDouble(f[5], "объём барабана"), itemAvailable);
-
-    if (type == "Loader")
-        return std::make_unique<Loader>(itemId, itemName, itemRate, parseDouble(f[5], "грузоподъёмность"), itemAvailable);
-
-    throw DataFormatException("Неизвестный тип техники: '" + type + "'");
 }

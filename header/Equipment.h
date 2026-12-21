@@ -1,7 +1,6 @@
 #pragma once
 #include "Validation.h"
 #include <iostream>
-#include <memory>
 #include <string>
 #include <vector>
 
@@ -32,10 +31,6 @@ public:
 
     void print(std::ostream& os) const;
     std::string serialize() const;                           // строка для записи в файл
-
-    // Фабрика: создаёт нужный объект по строке из файла.
-    // Бросает DataFormatException (или ValidationException), если строка повреждена.
-    static std::unique_ptr<Equipment> deserialize(const std::string& line);
 };
 
 // Вспомогательные функции

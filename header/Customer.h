@@ -5,7 +5,7 @@
 class Customer {
     int id;
     std::string login;
-    std::string passwordHash;
+    std::string passwordHash; // строка формата PasswordHasher
     std::string fullName;
     std::string phone;
     bool admin;
@@ -26,6 +26,11 @@ public:
     void changePassword(const std::string& newPassword);   // ValidationException, если пароль слабый
     bool checkPassword(std::string_view password) const;
 
+    // true, если пароль хранится в устаревшем формате или с недостаточной стойкостью
+    bool passwordNeedsUpgrade() const;
+    // Перехеширует уже проверенный пароль по текущим правилам (вызывать только после успешного checkPassword)
+    void upgradePasswordHash(std::string_view password);
+
     // Формат строки: id|login|hash|ФИО|телефон|admin
     std::string serialize() const;
     // Бросает DataFormatException (или ValidationException), если строка повреждена
@@ -33,7 +38,4 @@ public:
 
     // Проверка требований к паролю (ValidationException)
     static void validatePassword(std::string_view password);
-
-    // Хеширование пароля (учебный вариант на std::hash)
-    static std::string hashPassword(std::string_view password);
 };

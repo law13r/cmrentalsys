@@ -1,63 +1,50 @@
 #pragma once
-#include "Customer.h"
-#include "Equipment.h"
-#include "Order.h"
-#include <memory>
+#include "AdminMenu.h"
+#include "AuthService.h"
+#include "AvailabilityService.h"
+#include "BookingAdvisor.h"
+#include "BookingWizard.h"
+#include "CatalogService.h"
+#include "Clock.h"
+#include "Console.h"
+#include "CustomerMenu.h"
+#include "CustomerRepository.h"
+#include "EquipmentRepository.h"
+#include "GuestMenu.h"
+#include "OrderRepository.h"
+#include "RentalService.h"
+#include "Reports.h"
 #include <string>
-#include <string_view>
-#include <vector>
 
+// Корень приложения: создаёт и связывает компоненты, загружает/сохраняет данные, ведёт главный цикл.
+// Сама логики аренды, ввода-вывода и работы с файлами не содержит.
+// Порядок объявления полей важен: компоненты используют ссылки на ранее созданные.
 class RentalSystem {
-    std::vector<std::unique_ptr<Equipment>> equipment{};
-    std::vector<Customer> customers{};
-    std::vector<Order> orders{};
-    Customer* current = nullptr; // авторизованный пользователь
+    Console console;
+    Clock clock;
 
-    std::string equipmentFile;
-    std::string customersFile;
-    std::string ordersFile;
+    EquipmentRepository equipment;
+    CustomerRepository customers;
+    OrderRepository orders;
 
-    // Работа с файлами (FileException при ошибках ввода-вывода;
-    // повреждённые строки пропускаются с предупреждением)
-    void loadEquipment();
-    void loadCustomers();
-    void loadOrders();
-    void saveEquipment() const;
-    void saveCustomers() const;
-    void saveOrders() const;
+    AuthService auth;
+    AvailabilityService availability;
+    BookingAdvisor advisor;
+    CatalogService catalog;
+    RentalService rental;
+    Reports reports;
+    BookingWizard bookingWizard;
 
-    // Поиск
-    Equipment* findEquipment(int id);
-    Equipment& requireEquipment(int id);               // NotFoundException
-    Customer* findCustomerByLogin(std::string_view loginName);
-    Customer* findCustomerById(int id);
-    int nextEquipmentId() const;
-    int nextCustomerId() const;
-    int nextOrderId() const;
-
-    // Операции (при ошибках бросают исключения, обрабатываются в run())
-    void registerCustomer();
-    void login();
-    void showEquipment(bool onlyAvailable) const;
-    void rentEquipment();
-    void returnEquipment();
-    void showMyOrders() const;
-    void showAllOrders() const;
-    void addEquipment();
-    void removeEquipment();
-    void showCustomers() const;
-
-    // Меню
-    bool guestMenu();   // false — пользователь выбрал выход
-    void customerMenu();
-    void adminMenu();
+    GuestMenu guestMenu;
+    CustomerMenu customerMenu;
+    AdminMenu adminMenu;
 
 public:
     explicit RentalSystem(const std::string& equipmentPath = "equipment.txt",
-                           const std::string& customersPath = "customers.txt",
-                           const std::string& ordersPath = "orders.txt");
+                          const std::string& customersPath = "customers.txt",
+                          const std::string& ordersPath = "orders.txt");
 
-    // Система хранит указатель на текущего пользователя, поэтому копирование запрещено
+    // Компоненты хранят ссылки друг на друга, поэтому копирование запрещено
     RentalSystem(const RentalSystem&) = delete;
     RentalSystem& operator=(const RentalSystem&) = delete;
 
