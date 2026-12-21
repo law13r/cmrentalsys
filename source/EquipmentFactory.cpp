@@ -27,44 +27,44 @@ double num(const Extras& x, std::size_t i, const char* field) { return parseDoub
 const std::vector<EquipmentTypeInfo>& EquipmentFactory::types() {
     static const std::vector<EquipmentTypeInfo> registry = {
         {"Excavator", "Экскаватор", {real("Объём ковша, м3")},
-         [](int id, const std::string& n, double r, bool a, const Extras& x) -> std::unique_ptr<Equipment> {
-             return std::make_unique<Excavator>(id, n, r, num(x, 0, "объём ковша"), a);
+         [](const EquipmentCommonData& c, const Extras& x) -> std::unique_ptr<Equipment> {
+             return std::make_unique<Excavator>(c.id, c.name, c.rate, num(x, 0, "объём ковша"), c.available);
          }},
         {"Crane", "Автокран", {real("Грузоподъёмность, т"), real("Длина стрелы, м")},
-         [](int id, const std::string& n, double r, bool a, const Extras& x) -> std::unique_ptr<Equipment> {
-             return std::make_unique<Crane>(id, n, r, num(x, 0, "грузоподъёмность"), num(x, 1, "длина стрелы"), a);
+         [](const EquipmentCommonData& c, const Extras& x) -> std::unique_ptr<Equipment> {
+             return std::make_unique<Crane>(c.id, c.name, c.rate, num(x, 0, "грузоподъёмность"), num(x, 1, "длина стрелы"), c.available);
          }},
         {"Bulldozer", "Бульдозер", {real("Ширина отвала, м"), whole("Мощность, л.с.", 1, 5000)},
-         [](int id, const std::string& n, double r, bool a, const Extras& x) -> std::unique_ptr<Equipment> {
-             return std::make_unique<Bulldozer>(id, n, r, num(x, 0, "ширина отвала"), parseInt(x[1], "мощность"), a);
+         [](const EquipmentCommonData& c, const Extras& x) -> std::unique_ptr<Equipment> {
+             return std::make_unique<Bulldozer>(c.id, c.name, c.rate, num(x, 0, "ширина отвала"), parseInt(x[1], "мощность"), c.available);
          }},
         {"ConcreteMixer", "Бетономешалка", {real("Объём барабана, м3")},
-         [](int id, const std::string& n, double r, bool a, const Extras& x) -> std::unique_ptr<Equipment> {
-             return std::make_unique<ConcreteMixer>(id, n, r, num(x, 0, "объём барабана"), a);
+         [](const EquipmentCommonData& c, const Extras& x) -> std::unique_ptr<Equipment> {
+             return std::make_unique<ConcreteMixer>(c.id, c.name, c.rate, num(x, 0, "объём барабана"), c.available);
          }},
         {"Loader", "Погрузчик", {real("Грузоподъёмность, т")},
-         [](int id, const std::string& n, double r, bool a, const Extras& x) -> std::unique_ptr<Equipment> {
-             return std::make_unique<Loader>(id, n, r, num(x, 0, "грузоподъёмность"), a);
+         [](const EquipmentCommonData& c, const Extras& x) -> std::unique_ptr<Equipment> {
+             return std::make_unique<Loader>(c.id, c.name, c.rate, num(x, 0, "грузоподъёмность"), c.available);
          }},
         {"DumpTruck", "Самосвал", {real("Грузоподъёмность, т"), real("Объём кузова, м3")},
-         [](int id, const std::string& n, double r, bool a, const Extras& x) -> std::unique_ptr<Equipment> {
-             return std::make_unique<DumpTruck>(id, n, r, num(x, 0, "грузоподъёмность"), num(x, 1, "объём кузова"), a);
+         [](const EquipmentCommonData& c, const Extras& x) -> std::unique_ptr<Equipment> {
+             return std::make_unique<DumpTruck>(c.id, c.name, c.rate, num(x, 0, "грузоподъёмность"), num(x, 1, "объём кузова"), c.available);
          }},
         {"Grader", "Автогрейдер", {real("Длина отвала, м"), whole("Мощность, л.с.", 1, 5000)},
-         [](int id, const std::string& n, double r, bool a, const Extras& x) -> std::unique_ptr<Equipment> {
-             return std::make_unique<Grader>(id, n, r, num(x, 0, "длина отвала"), parseInt(x[1], "мощность"), a);
+         [](const EquipmentCommonData& c, const Extras& x) -> std::unique_ptr<Equipment> {
+             return std::make_unique<Grader>(c.id, c.name, c.rate, num(x, 0, "длина отвала"), parseInt(x[1], "мощность"), c.available);
          }},
         {"Roller", "Дорожный каток", {real("Рабочая масса, т"), real("Ширина вальца, м")},
-         [](int id, const std::string& n, double r, bool a, const Extras& x) -> std::unique_ptr<Equipment> {
-             return std::make_unique<Roller>(id, n, r, num(x, 0, "рабочая масса"), num(x, 1, "ширина вальца"), a);
+         [](const EquipmentCommonData& c, const Extras& x) -> std::unique_ptr<Equipment> {
+             return std::make_unique<Roller>(c.id, c.name, c.rate, num(x, 0, "рабочая масса"), num(x, 1, "ширина вальца"), c.available);
          }},
         {"TowerCrane", "Башенный кран", {real("Грузоподъёмность, т"), real("Высота подъёма, м")},
-         [](int id, const std::string& n, double r, bool a, const Extras& x) -> std::unique_ptr<Equipment> {
-             return std::make_unique<TowerCrane>(id, n, r, num(x, 0, "грузоподъёмность"), num(x, 1, "высота подъёма"), a);
+         [](const EquipmentCommonData& c, const Extras& x) -> std::unique_ptr<Equipment> {
+             return std::make_unique<TowerCrane>(c.id, c.name, c.rate, num(x, 0, "грузоподъёмность"), num(x, 1, "высота подъёма"), c.available);
          }},
         {"ConcretePump", "Бетононасос", {real("Длина стрелы, м"), real("Производительность, м3/ч")},
-         [](int id, const std::string& n, double r, bool a, const Extras& x) -> std::unique_ptr<Equipment> {
-             return std::make_unique<ConcretePump>(id, n, r, num(x, 0, "длина стрелы"), num(x, 1, "производительность"), a);
+         [](const EquipmentCommonData& c, const Extras& x) -> std::unique_ptr<Equipment> {
+             return std::make_unique<ConcretePump>(c.id, c.name, c.rate, num(x, 0, "длина стрелы"), num(x, 1, "производительность"), c.available);
          }},
     };
     return registry;
@@ -88,5 +88,5 @@ std::unique_ptr<Equipment> EquipmentFactory::deserialize(const std::string& line
         throw DataFormatException("Недостаточно полей для типа " + it->typeName);
 
     const Extras extras(f.begin() + 5, f.begin() + 5 + static_cast<std::ptrdiff_t>(it->fields.size()));
-    return it->create(itemId, f[2], itemRate, itemAvailable, extras);
+    return it->create({itemId, f[2], itemRate, itemAvailable}, extras);
 }

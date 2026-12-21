@@ -9,7 +9,7 @@
 class Pbkdf2 {
 public:
     // std::invalid_argument, если iterations или keyLength равны нулю
-    static std::vector<std::uint8_t> deriveSha256(std::span<const std::uint8_t> password,
-                                                  std::span<const std::uint8_t> salt,
-                                                  std::uint32_t iterations, std::size_t keyLength);
+    static std::vector<std::byte> deriveSha256(std::span<const std::byte> password,
+                                               std::span<const std::byte> salt,
+                                               std::uint32_t iterations, std::size_t keyLength);
 };

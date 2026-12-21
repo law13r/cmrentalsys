@@ -31,7 +31,8 @@ std::vector<const Equipment*> BookingAdvisor::freeAnalogs(const Equipment& item,
         if (availability.isFree(other->getId(), start, days)) result.push_back(other.get());
     }
     std::ranges::sort(result, [days](const Equipment* a, const Equipment* b) {
-        const double ca = a->calculateCost(days), cb = b->calculateCost(days);
+        const double ca = a->calculateCost(days);
+        const double cb = b->calculateCost(days);
         return ca != cb ? ca < cb : a->getId() < b->getId();
     });
     return result;

@@ -1,4 +1,5 @@
 #pragma once
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -27,15 +28,15 @@ private:
 
     struct Parsed {
         std::uint32_t iterations;
-        std::vector<std::uint8_t> salt;
-        std::vector<std::uint8_t> hash;
+        std::vector<std::byte> salt;
+        std::vector<std::byte> hash;
     };
 
     static std::optional<Parsed> parse(std::string_view stored);
-    static std::vector<std::uint8_t> randomBytes(std::size_t count); // RentalException, если источник недоступен
-    static std::string toHex(std::span<const std::uint8_t> bytes);
-    static std::optional<std::vector<std::uint8_t>> fromHex(std::string_view text);
-    static bool constantTimeEquals(std::span<const std::uint8_t> a, std::span<const std::uint8_t> b);
+    static std::vector<std::byte> randomBytes(std::size_t count); // RentalException, если источник недоступен
+    static std::string toHex(std::span<const std::byte> bytes);
+    static std::optional<std::vector<std::byte>> fromHex(std::string_view text);
+    static bool constantTimeEquals(std::span<const std::byte> a, std::span<const std::byte> b);
     static bool isLegacy(std::string_view stored);
 
 public:

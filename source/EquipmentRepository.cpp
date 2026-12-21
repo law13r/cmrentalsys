@@ -30,7 +30,8 @@ const Equipment* EquipmentRepository::find(int id) const {
 }
 
 Equipment* EquipmentRepository::find(int id) {
-    return const_cast<Equipment*>(std::as_const(*this).find(id));
+    for (const auto& e : items) if (e->getId() == id) return e.get();
+    return nullptr;
 }
 
 const Equipment& EquipmentRepository::require(int id) const {
@@ -40,7 +41,9 @@ const Equipment& EquipmentRepository::require(int id) const {
 }
 
 Equipment& EquipmentRepository::require(int id) {
-    return const_cast<Equipment&>(std::as_const(*this).require(id));
+    Equipment* e = find(id);
+    if (!e) throw NotFoundException(std::format("Техника с ID {} не найдена", id));
+    return *e;
 }
 
 int EquipmentRepository::nextId() const {

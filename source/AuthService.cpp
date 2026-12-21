@@ -1,6 +1,5 @@
 #include "AuthService.h"
 #include "AuthException.h"
-#include "FileException.h"
 #include "PasswordHasher.h"
 #include "ValidationException.h"
 
@@ -32,12 +31,7 @@ const Customer& AuthService::login(const std::string& login, const std::string& 
 
     // Миграция: пароль только что подтверждён, значит его можно перехешировать по текущим правилам
     if (c->passwordNeedsUpgrade()) {
-        c->upgradePasswordHash(password);
-        try {
-            customers.save();
-        } catch (const FileException&) {
-            // не критично для входа: новый хеш уже в памяти и будет записан при выходе из программы
-        }
+        c->upgradePasswordHash(password); // запишется на диск при выходе из программы или ближайшем сохранении клиентов
     }
     currentId = c->getId();
     return *c;

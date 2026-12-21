@@ -1,5 +1,6 @@
 #pragma once
 #include "Equipment.h"
+#include "EquipmentCommonData.h"
 #include "ExtraField.h"
 #include <memory>
 #include <string>
@@ -11,7 +12,6 @@ struct EquipmentTypeInfo {
     std::string typeName;               // идентификатор в файле (совпадает с Equipment::getType())
     std::string title;                  // название для меню
     std::vector<ExtraField> fields;     // специфичные поля, в порядке записи в файл
-    // Создаёт объект из базовых полей и строкового представления специфичных
-    std::unique_ptr<Equipment> (*create)(int id, const std::string& name, double rate, bool available,
-                                         const std::vector<std::string>& extras);
+    // Создаёт объект из общих полей и строкового представления специфичных
+    std::unique_ptr<Equipment> (*create)(const EquipmentCommonData& common, const std::vector<std::string>& extras);
 };

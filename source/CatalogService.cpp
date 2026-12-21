@@ -7,7 +7,7 @@ CatalogService::CatalogService(EquipmentRepository& equipmentRepository, const O
 int CatalogService::addEquipment(const EquipmentTypeInfo& type, const std::string& name, double rate,
                                  const std::vector<std::string>& extras) {
     const int id = equipment.nextId();
-    equipment.add(type.create(id, name, rate, true, extras));
+    equipment.add(type.create({id, name, rate, true}, extras));
     return id;
 }
 

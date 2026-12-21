@@ -2,6 +2,7 @@
 #include "DataFormatException.h"
 #include "FileStorage.h"
 #include <algorithm>
+#include <memory>
 #include <utility>
 
 OrderRepository::OrderRepository(std::string path) : filePath(std::move(path)) {}
@@ -32,7 +33,7 @@ Order* OrderRepository::findActive(int orderId, int customerId) {
     const auto it = std::ranges::find_if(items, [&](const Order& o) {
         return o.id == orderId && o.customerId == customerId && !o.returned;
     });
-    return it == items.end() ? nullptr : &*it;
+    return it == items.end() ? nullptr : std::to_address(it);
 }
 
 bool OrderRepository::hasActiveFor(int equipmentId) const {

@@ -1,6 +1,6 @@
 #pragma once
+#include "RentalException.h"
 #include <filesystem>
-#include <functional>
 #include <string>
 #include <vector>
 
@@ -20,6 +20,16 @@ public:
 
     // Передаёт каждую непустую строку обработчику. Если обработчик бросает RentalException
     // (повреждённая запись), строка пропускается с предупреждением в std::cerr.
-    static void loadRecords(const std::filesystem::path& path,
-                            const std::function<void(const std::string&)>& handler);
+    template <typename Handler>
+    static void loadRecords(const std::filesystem::path& path, Handler&& handler) {
+        const auto lines = readLines(path);
+        for (std::size_t i = 0; i < lines.size(); ++i) {
+            if (lines[i].empty()) continue;
+            try {
+                handler(lines[i]);
+            } catch (const RentalException& e) {
+                warn(path.string(), i + 1, e.what());
+            }
+        }
+    }
 };

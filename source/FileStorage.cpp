@@ -1,6 +1,5 @@
 #include "FileStorage.h"
 #include "FileException.h"
-#include "RentalException.h"
 #include <format>
 #include <fstream>
 #include <iostream>
@@ -47,18 +46,5 @@ void FileStorage::writeLines(const std::filesystem::path& path, const std::vecto
         const std::string reason = ec.message();
         std::filesystem::remove(tmp, ec);
         throw FileException(std::format("Не удалось сохранить файл {} ({})", path.string(), reason));
-    }
-}
-
-void FileStorage::loadRecords(const std::filesystem::path& path,
-                              const std::function<void(const std::string&)>& handler) {
-    const auto lines = readLines(path);
-    for (std::size_t i = 0; i < lines.size(); ++i) {
-        if (lines[i].empty()) continue;
-        try {
-            handler(lines[i]);
-        } catch (const RentalException& e) {
-            warn(path.string(), i + 1, e.what());
-        }
     }
 }

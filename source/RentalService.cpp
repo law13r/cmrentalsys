@@ -83,7 +83,7 @@ ReturnOutcome RentalService::returnOrder(int orderId, int customerId) {
     return outcome;
 }
 
-void RentalService::syncAvailability() {
+void RentalService::syncAvailability() const {
     const Date today = clock.today();
     for (const auto& e : equipment.all())
         e->setAvailable(!availability.isBusyOn(e->getId(), today));

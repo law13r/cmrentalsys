@@ -1,6 +1,6 @@
 #pragma once
 #include "Sha256.h"
-#include <cstdint>
+#include <cstddef>
 #include <span>
 
 // HMAC-SHA256 (RFC 2104). Состояния после обработки ключа считаются один раз в конструкторе,
@@ -10,7 +10,7 @@ class HmacSha256 {
     Sha256 outerState; // уже обработал key XOR opad
 
 public:
-    explicit HmacSha256(std::span<const std::uint8_t> key);
+    explicit HmacSha256(std::span<const std::byte> key);
 
-    Sha256::Digest compute(std::span<const std::uint8_t> message) const;
+    Sha256::Digest compute(std::span<const std::byte> message) const;
 };

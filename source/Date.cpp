@@ -19,17 +19,25 @@ std::optional<int> digits(std::string_view s) {
 std::optional<Date> Date::tryParse(std::string_view text) {
     if (text.size() != 10) return std::nullopt;
 
-    std::string_view y, m, d;
+    std::string_view y;
+    std::string_view m;
+    std::string_view d;
     if (text[4] == '-' && text[7] == '-') {         // ГГГГ-ММ-ДД
-        y = text.substr(0, 4); m = text.substr(5, 2); d = text.substr(8, 2);
+        y = text.substr(0, 4);
+        m = text.substr(5, 2);
+        d = text.substr(8, 2);
     } else if (text[2] == '.' && text[5] == '.') {  // ДД.ММ.ГГГГ
-        d = text.substr(0, 2); m = text.substr(3, 2); y = text.substr(6, 4);
+        d = text.substr(0, 2);
+        m = text.substr(3, 2);
+        y = text.substr(6, 4);
     } else {
         return std::nullopt;
     }
 
-    const auto year = digits(y), month = digits(m), day = digits(d);
-    if (!year || !month || !day || *year < 2000) return std::nullopt;
+    const auto year = digits(y);
+    const auto month = digits(m);
+    const auto day = digits(d);
+    if (!year.has_value() || !month.has_value() || !day.has_value() || *year < 2000) return std::nullopt;
 
     const std::chrono::year_month_day ymd{std::chrono::year{*year},
                                           std::chrono::month{static_cast<unsigned>(*month)},

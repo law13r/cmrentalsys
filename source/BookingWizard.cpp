@@ -22,8 +22,7 @@ std::optional<Date> BookingWizard::resolveConflict(const Equipment& item, const 
     out << "Техника занята в выбранный период.\n";
     printUpcomingBusyPeriods(item);
 
-    const auto analogs = advisor.freeAnalogs(item, start, days);
-    if (!analogs.empty()) {
+    if (const auto analogs = advisor.freeAnalogs(item, start, days); !analogs.empty()) {
         out << std::format("Свободна на эти даты техника того же типа ({}):\n", item.getType());
         for (const Equipment* a : analogs)
             out << std::format("  ID {} {} — {:.2f}\n", a->getId(), a->getName(), a->calculateCost(days));

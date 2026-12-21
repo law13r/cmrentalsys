@@ -31,7 +31,8 @@ const Customer* CustomerRepository::findByLogin(std::string_view login) const {
 }
 
 Customer* CustomerRepository::findByLogin(std::string_view login) {
-    return const_cast<Customer*>(std::as_const(*this).findByLogin(login));
+    for (auto& c : items) if (c.getLogin() == login) return &c;
+    return nullptr;
 }
 
 const Customer* CustomerRepository::findById(int id) const {
@@ -40,7 +41,8 @@ const Customer* CustomerRepository::findById(int id) const {
 }
 
 Customer* CustomerRepository::findById(int id) {
-    return const_cast<Customer*>(std::as_const(*this).findById(id));
+    for (auto& c : items) if (c.getId() == id) return &c;
+    return nullptr;
 }
 
 int CustomerRepository::nextId() const {

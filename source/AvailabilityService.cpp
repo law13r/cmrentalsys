@@ -11,9 +11,9 @@ std::vector<BusyPeriod> AvailabilityService::busyPeriods(int equipmentId) const 
     for (const Order& o : orders.all()) {
         if (o.equipmentId != equipmentId || o.returned) continue;
 
-        const Date from = o.start();
-        const Date end = o.end();
-        Date to = end;
+        const auto from = o.start();
+        const auto end = o.end();
+        auto to = end;
         if (from <= today && end <= today) to = today.plusDays(1); // техника всё ещё у клиента
         result.push_back({from, to, o.id, today > end});
     }

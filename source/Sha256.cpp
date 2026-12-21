@@ -15,24 +15,32 @@ constexpr std::array<std::uint32_t, 64> K = {
 
 constexpr std::uint32_t rotr(std::uint32_t x, unsigned n) { return (x >> n) | (x << (32 - n)); }
 
+// i-е слово блока: 4 байта в порядке от старшего к младшему
+std::uint32_t wordAt(const std::byte* block, std::size_t i) {
+    return (std::to_integer<std::uint32_t>(block[i * 4]) << 24) | (std::to_integer<std::uint32_t>(block[i * 4 + 1]) << 16) |
+           (std::to_integer<std::uint32_t>(block[i * 4 + 2]) << 8) | std::to_integer<std::uint32_t>(block[i * 4 + 3]);
+}
+
 } // namespace
 
-Sha256::Sha256()
-    : state{0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19} {}
-
-void Sha256::compress(const std::uint8_t* block) {
+void Sha256::compress(const std::byte* block) {
     std::array<std::uint32_t, 64> w{};
     for (std::size_t i = 0; i < 16; ++i)
-        w[i] = (std::uint32_t(block[i * 4]) << 24) | (std::uint32_t(block[i * 4 + 1]) << 16) |
-               (std::uint32_t(block[i * 4 + 2]) << 8) | std::uint32_t(block[i * 4 + 3]);
+        w[i] = wordAt(block, i);
     for (std::size_t i = 16; i < 64; ++i) {
         const std::uint32_t s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >> 3);
         const std::uint32_t s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >> 10);
         w[i] = w[i - 16] + s0 + w[i - 7] + s1;
     }
 
-    std::uint32_t a = state[0], b = state[1], c = state[2], d = state[3];
-    std::uint32_t e = state[4], f = state[5], g = state[6], h = state[7];
+    std::uint32_t a = state[0];
+    std::uint32_t b = state[1];
+    std::uint32_t c = state[2];
+    std::uint32_t d = state[3];
+    std::uint32_t e = state[4];
+    std::uint32_t f = state[5];
+    std::uint32_t g = state[6];
+    std::uint32_t h = state[7];
     for (std::size_t i = 0; i < 64; ++i) {
         const std::uint32_t s1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
         const std::uint32_t ch = (e & f) ^ (~e & g);
@@ -40,14 +48,26 @@ void Sha256::compress(const std::uint8_t* block) {
         const std::uint32_t s0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
         const std::uint32_t maj = (a & b) ^ (a & c) ^ (b & c);
         const std::uint32_t t2 = s0 + maj;
-        h = g; g = f; f = e; e = d + t1;
-        d = c; c = b; b = a; a = t1 + t2;
+        h = g;
+        g = f;
+        f = e;
+        e = d + t1;
+        d = c;
+        c = b;
+        b = a;
+        a = t1 + t2;
     }
-    state[0] += a; state[1] += b; state[2] += c; state[3] += d;
-    state[4] += e; state[5] += f; state[6] += g; state[7] += h;
+    state[0] += a;
+    state[1] += b;
+    state[2] += c;
+    state[3] += d;
+    state[4] += e;
+    state[5] += f;
+    state[6] += g;
+    state[7] += h;
 }
 
-void Sha256::update(std::span<const std::uint8_t> data) {
+void Sha256::update(std::span<const std::byte> data) {
     totalBytes += data.size();
     std::size_t pos = 0;
 
@@ -69,31 +89,31 @@ void Sha256::update(std::span<const std::uint8_t> data) {
 }
 
 void Sha256::update(std::string_view text) {
-    update(std::span<const std::uint8_t>(reinterpret_cast<const std::uint8_t*>(text.data()), text.size()));
+    update(std::as_bytes(std::span(text.data(), text.size())));
 }
 
 Sha256::Digest Sha256::finish() {
     const std::uint64_t bitLength = totalBytes * 8;
 
-    buffer[bufferLength++] = 0x80;
+    buffer[bufferLength++] = std::byte{0x80};
     if (bufferLength > BlockSize - 8) { // длина не помещается в этот блок
-        std::fill(buffer.begin() + static_cast<std::ptrdiff_t>(bufferLength), buffer.end(), 0);
+        std::fill(buffer.begin() + static_cast<std::ptrdiff_t>(bufferLength), buffer.end(), std::byte{0});
         compress(buffer.data());
         bufferLength = 0;
     }
-    std::fill(buffer.begin() + static_cast<std::ptrdiff_t>(bufferLength), buffer.end() - 8, 0);
+    std::fill(buffer.begin() + static_cast<std::ptrdiff_t>(bufferLength), buffer.end() - 8, std::byte{0});
     for (std::size_t i = 0; i < 8; ++i)
-        buffer[BlockSize - 1 - i] = static_cast<std::uint8_t>(bitLength >> (8 * i));
+        buffer[BlockSize - 1 - i] = static_cast<std::byte>(bitLength >> (8 * i));
     compress(buffer.data());
 
     Digest out{};
     for (std::size_t i = 0; i < 8; ++i)
         for (std::size_t j = 0; j < 4; ++j)
-            out[i * 4 + j] = static_cast<std::uint8_t>(state[i] >> (24 - 8 * j));
+            out[i * 4 + j] = static_cast<std::byte>(state[i] >> (24 - 8 * j));
     return out;
 }
 
-Sha256::Digest Sha256::hash(std::span<const std::uint8_t> data) {
+Sha256::Digest Sha256::hash(std::span<const std::byte> data) {
     Sha256 h;
     h.update(data);
     return h.finish();

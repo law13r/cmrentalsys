@@ -1,4 +1,5 @@
 #include "Reports.h"
+#include <algorithm>
 #include <array>
 #include <format>
 
@@ -56,6 +57,12 @@ void Reports::showCustomers() const {
             << " | " << c.getPhone() << (c.isAdmin() ? " [admin]" : "") << "\n";
 }
 
+std::string Reports::calendarCell(const std::vector<BusyPeriod>& periods, const Date& day) {
+    const auto busy = std::ranges::find_if(periods, [&day](const BusyPeriod& p) { return p.from <= day && day < p.to; });
+    if (busy == periods.end()) return " · ";
+    return busy->overdue ? " ! " : "██ ";
+}
+
 void Reports::showCalendar(const Date& from) const {
     static constexpr std::array<const char*, 8> weekdays = {"", "пн", "вт", "ср", "чт", "пт", "сб", "вс"};
     auto& out = console.out();
@@ -68,7 +75,8 @@ void Reports::showCalendar(const Date& from) const {
     }
 
     const std::string indent(26, ' '); // место под «ID и название»
-    std::string dates = indent, names = indent;
+    std::string dates = indent;
+    std::string names = indent;
     for (int i = 0; i < CalendarDays; ++i) {
         const Date day = from.plusDays(i);
         dates += std::format("{:>2} ", day.dayOfMonth());
@@ -79,13 +87,8 @@ void Reports::showCalendar(const Date& from) const {
     for (const auto& e : equipment.all()) {
         const auto periods = availability.busyPeriods(e->getId());
         std::string row = std::format("{:<4}{:<22}", e->getId(), e->getName());
-        for (int i = 0; i < CalendarDays; ++i) {
-            const Date day = from.plusDays(i);
-            const BusyPeriod* busy = nullptr;
-            for (const auto& p : periods)
-                if (p.from <= day && day < p.to) { busy = &p; break; }
-            row += !busy ? " · " : busy->overdue ? " ! " : "██ ";
-        }
+        for (int i = 0; i < CalendarDays; ++i)
+            row += calendarCell(periods, from.plusDays(i));
         out << row << "\n";
     }
     out << "██ занято или забронировано   ! просрочен возврат   · свободно\n";
