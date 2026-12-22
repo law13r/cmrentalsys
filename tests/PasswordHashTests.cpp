@@ -7,11 +7,13 @@
 #include "PasswordHasher.h"
 #include "Pbkdf2.h"
 #include "Sha256.h"
-#include <cstdio>
+#include <format>
+#include <iostream>
 #include <functional>
 #include <source_location>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 
 namespace {
 
@@ -23,12 +25,12 @@ int& failureCount() {
 
 void check(bool condition, std::source_location where = std::source_location::current()) {
     if (!condition) {
-        std::printf("ПРОВАЛ: проверка в строке %u\n", static_cast<unsigned>(where.line()));
+        std::cout << std::format("ПРОВАЛ: проверка в строке {}\n", where.line());
         ++failureCount();
     }
 }
 
-std::span<const std::byte> bytes(const std::string& s) {
+std::span<const std::byte> bytes(std::string_view s) {
     return std::as_bytes(std::span(s.data(), s.size()));
 }
 
@@ -63,7 +65,7 @@ void testHmac() {
     check(hex(HmacSha256(bytes("Jefe")).compute(bytes("what do ya want for nothing?"))) ==
           "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843");
     // RFC 4231, тест 6: ключ длиннее блока
-    check(hex(HmacSha256(bytes(std::string(131, '\xaa')))
+    check(hex(HmacSha256(bytes(std::string(131, static_cast<char>(0xaa))))
                   .compute(bytes("Test Using Larger Than Block-Size Key - Hash Key First"))) ==
           "60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54");
 }
@@ -90,9 +92,9 @@ void testPasswordHasher() {
     const std::string h1 = PasswordHasher::hash("секрет-123", fast);
     const std::string h2 = PasswordHasher::hash("секрет-123", fast);
     check(h1.starts_with("pbkdf2-sha256$1000$"));
-    check(h1.find('|') == std::string::npos);        // не ломает формат файла данных
+    check(!h1.contains('|'));        // не ломает формат файла данных
     check(h1 != h2);                                  // соль каждый раз новая
-    check(h1.find("секрет") == std::string::npos);
+    check(!h1.contains("секрет"));
 
     check(PasswordHasher::verify("секрет-123", h1));
     check(PasswordHasher::verify("секрет-123", h2));
@@ -128,7 +130,7 @@ int main() {
     testHmac();
     testPbkdf2();
     testPasswordHasher();
-    if (failureCount() == 0) std::printf("Все тесты пройдены\n");
-    else std::printf("Провалено проверок: %d\n", failureCount());
+    if (failureCount() == 0) std::cout << "Все тесты пройдены\n";
+    else std::cout << std::format("Провалено проверок: {}\n", failureCount());
     return failureCount() == 0 ? 0 : 1;
 }

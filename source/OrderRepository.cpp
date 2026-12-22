@@ -30,7 +30,7 @@ int OrderRepository::nextId() const {
 }
 
 Order* OrderRepository::findActive(int orderId, int customerId) {
-    const auto it = std::ranges::find_if(items, [&](const Order& o) {
+    const auto it = std::ranges::find_if(items, [orderId, customerId](const Order& o) {
         return o.id == orderId && o.customerId == customerId && !o.returned;
     });
     return it == items.end() ? nullptr : std::to_address(it);

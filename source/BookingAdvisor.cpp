@@ -15,7 +15,7 @@ std::optional<Date> BookingAdvisor::nearestFreeStart(int equipmentId, const Date
     while (candidate <= horizon) {
         const Date candidateEnd = candidate.plusDays(days);
         // первый занятый период, мешающий окну [candidate, candidateEnd)
-        const auto clash = std::ranges::find_if(periods, [&](const BusyPeriod& p) {
+        const auto clash = std::ranges::find_if(periods, [&candidate, &candidateEnd](const BusyPeriod& p) {
             return p.from < candidateEnd && candidate < p.to;
         });
         if (clash == periods.end()) return candidate;

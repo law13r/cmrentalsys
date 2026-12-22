@@ -2,6 +2,7 @@
 #include "Pbkdf2.h"
 #include "RentalException.h"
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <format>
 #include <functional>
@@ -63,7 +64,7 @@ bool PasswordHasher::constantTimeEquals(std::span<const std::byte> a, std::span<
 
 std::optional<PasswordHasher::Parsed> PasswordHasher::parse(std::string_view stored) {
     // pbkdf2-sha256 $ итерации $ соль $ хеш
-    std::string_view parts[4];
+    std::array<std::string_view, 4> parts{};
     std::size_t count = 0;
     while (count < 4) {
         const std::size_t pos = stored.find('$');

@@ -17,9 +17,9 @@
 #include "OrderRepository.h"
 #include "RentalService.h"
 #include "ValidationException.h"
-#include <cstdio>
 #include <filesystem>
 #include <format>
+#include <iostream>
 #include <source_location>
 
 namespace {
@@ -32,7 +32,7 @@ int& failureCount() {
 
 void check(bool condition, std::source_location where = std::source_location::current()) {
     if (!condition) {
-        std::printf("ПРОВАЛ: проверка в строке %u\n", static_cast<unsigned>(where.line()));
+        std::cout << std::format("ПРОВАЛ: проверка в строке {}\n", where.line());
         ++failureCount();
     }
 }
@@ -44,7 +44,7 @@ void checkThrows(Action&& action, std::source_location where = std::source_locat
     } catch (const ExceptionType&) {
         return;
     }
-    std::printf("ПРОВАЛ: ожидалось исключение (строка %u)\n", static_cast<unsigned>(where.line()));
+    std::cout << std::format("ПРОВАЛ: ожидалось исключение (строка {})\n", where.line());
     ++failureCount();
 }
 
@@ -103,7 +103,7 @@ void testDate() {
     for (const char* bad : {"", "2027-02-29", "2026-13-01", "2026-00-10", "2026-12-32", "1999-01-01", "2026/12/21",
                             "2026-1-1", "abcd-ef-gh", "21.12.26", "-026-12-21"})
         check(!Date::tryParse(bad).has_value());
-    checkThrows<DataFormatException>([&] { Date::parse("мусор"); });
+    checkThrows<DataFormatException>([] { Date::parse("мусор"); });
 }
 
 void testAvailability() {
@@ -200,23 +200,23 @@ void testRent() {
     check(!w.availability.isFree(2, D("2027-01-11"), 1));
 
     // конфликты и валидация
-    checkThrows<BusinessRuleException>([&] { w.rental.rent(6, 1, today, 1); });                 // занята сегодня
-    checkThrows<BusinessRuleException>([&] { w.rental.rent(6, 2, D("2027-01-09"), 2); });       // заходит на бронь
-    checkThrows<ValidationException>([&] { w.rental.rent(6, 1, D("2026-12-20"), 1); });         // прошлое
-    checkThrows<ValidationException>([&] { w.rental.rent(6, 1, D("2028-06-01"), 1); });         // дальше года
-    checkThrows<ValidationException>([&] { w.rental.rent(6, 1, D("2026-12-30"), 0); });
-    checkThrows<ValidationException>([&] { w.rental.rent(6, 1, D("2026-12-30"), 366); });
-    checkThrows<NotFoundException>([&] { w.rental.rent(6, 99, today, 1); });
+    checkThrows<BusinessRuleException>([&w, today] { w.rental.rent(6, 1, today, 1); });                 // занята сегодня
+    checkThrows<BusinessRuleException>([&w] { w.rental.rent(6, 2, D("2027-01-09"), 2); });       // заходит на бронь
+    checkThrows<ValidationException>([&w] { w.rental.rent(6, 1, D("2026-12-20"), 1); });         // прошлое
+    checkThrows<ValidationException>([&w] { w.rental.rent(6, 1, D("2028-06-01"), 1); });         // дальше года
+    checkThrows<ValidationException>([&w] { w.rental.rent(6, 1, D("2026-12-30"), 0); });
+    checkThrows<ValidationException>([&w] { w.rental.rent(6, 1, D("2026-12-30"), 366); });
+    checkThrows<NotFoundException>([&w, today] { w.rental.rent(6, 99, today, 1); });
     check(w.orders.all().size() == 2);                                                  // ничего лишнего не создано
     w.rental.rent(6, 2, D("2027-01-12"), 1);                                            // встык после брони — можно
 
     // чужой заказ вернуть нельзя; свою бронь — отмена; свою аренду — возврат
-    checkThrows<NotFoundException>([&] { w.rental.returnOrder(2, 6); });
+    checkThrows<NotFoundException>([&w] { w.rental.returnOrder(2, 6); });
     check(w.rental.returnOrder(2, 5) == ReturnOutcome::BookingCancelled);
     check(w.availability.isFree(2, D("2027-01-10"), 2));
     check(w.rental.returnOrder(1, 5) == ReturnOutcome::Returned);
     check(w.equipment.find(1)->isAvailable());
-    checkThrows<NotFoundException>([&] { w.rental.returnOrder(1, 5); });                        // повторно нельзя
+    checkThrows<NotFoundException>([&w] { w.rental.returnOrder(1, 5); });                        // повторно нельзя
 }
 
 void testPersistenceAndSync() {
@@ -247,8 +247,8 @@ void testPersistenceAndSync() {
 void testCatalogRules() {
     World w;
     w.rental.rent(5, 1, D("2027-02-01"), 2); // только будущая бронь
-    checkThrows<BusinessRuleException>([&] { w.catalog.removeEquipment(1); });  // нельзя оставить бронь без техники
-    checkThrows<NotFoundException>([&] { w.catalog.removeEquipment(99); });
+    checkThrows<BusinessRuleException>([&w] { w.catalog.removeEquipment(1); });  // нельзя оставить бронь без техники
+    checkThrows<NotFoundException>([&w] { w.catalog.removeEquipment(99); });
     w.catalog.removeEquipment(2);                                       // у неё броней нет
     check(w.equipment.find(2) == nullptr);
     w.rental.returnOrder(1, 5);                                         // отмена брони
@@ -259,8 +259,8 @@ void testCatalogRules() {
 void testOrderFile() {
     check(Order::deserialize("1|2|3|4|100|2026-12-21|0").startDate == "2026-12-21");
     check(Order::deserialize("1|2|3|4|100|21.12.2026|0").startDate == "2026-12-21"); // нормализуется
-    checkThrows<DataFormatException>([&] { Order::deserialize("1|2|3|4|100|вчера|0"); });
-    checkThrows<DataFormatException>([&] { Order::deserialize("1|2|3|4|100|2026-02-30|0"); });
+    checkThrows<DataFormatException>([] { Order::deserialize("1|2|3|4|100|вчера|0"); });
+    checkThrows<DataFormatException>([] { Order::deserialize("1|2|3|4|100|2026-02-30|0"); });
     const Order o = Order::deserialize("1|2|3|4|100|2026-12-21|0");
     check(o.start() == D("2026-12-21") && o.end() == D("2026-12-25"));
 }
@@ -276,7 +276,7 @@ int main() {
     testPersistenceAndSync();
     testCatalogRules();
     testOrderFile();
-    if (failureCount() == 0) std::printf("Все тесты пройдены\n");
-    else std::printf("Провалено проверок: %d\n", failureCount());
+    if (failureCount() == 0) std::cout << "Все тесты пройдены\n";
+    else std::cout << std::format("Провалено проверок: {}\n", failureCount());
     return failureCount() == 0 ? 0 : 1;
 }

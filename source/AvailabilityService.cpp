@@ -29,5 +29,5 @@ bool AvailabilityService::isBusyOn(int equipmentId, const Date& day) const {
 bool AvailabilityService::isFree(int equipmentId, const Date& from, int days) const {
     const Date to = from.plusDays(days);
     const auto periods = busyPeriods(equipmentId);
-    return std::ranges::none_of(periods, [&](const BusyPeriod& p) { return p.from < to && from < p.to; });
+    return std::ranges::none_of(periods, [&from, &to](const BusyPeriod& p) { return p.from < to && from < p.to; });
 }
