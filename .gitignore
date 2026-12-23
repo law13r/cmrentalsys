@@ -66,9 +66,16 @@ vcpkg_installed/
 
 # test output & cache
 Testing/
-.vcxproj/
-.json/
+
+# visual studio files
+*.sln
+*.vcxproj
+*.filters
+*.user
+out/
 .vs/
-.filters/
-.user/
-.command/
+
+# qt files
+.qtcreator/
+build/
+CMakeLists.txt/
