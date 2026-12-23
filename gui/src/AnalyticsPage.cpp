@@ -9,24 +9,19 @@
 #include <QVBoxLayout>
 
 namespace {
-enum Mode { Month, Year, Range };
+enum class Mode { Month, Year, Range };
 }
 
 AnalyticsPage::AnalyticsPage(AppContext& context) : app(context), analytics(context.orders, context.clock) {
-    auto* layout = new QVBoxLayout(this);
+    auto* layout = Ui::make<QVBoxLayout>(this);
     layout->setContentsMargins(20, 16, 20, 16);
     layout->setSpacing(12);
 
-    const QDate today = Ui::toQDate(app.clock.today());
-    mode = new QComboBox;
     mode->addItems({"За месяц", "За год", "За период"});
-    fromEdit = new QDateEdit(today);
-    toEdit = new QDateEdit(today);
     toEdit->setDisplayFormat("dd.MM.yyyy");
     toEdit->setCalendarPopup(true);
-    toLabel = new QLabel("по");
 
-    auto* top = new QHBoxLayout;
+    auto* top = Ui::make<QHBoxLayout>();
     top->addWidget(mode);
     top->addWidget(fromEdit);
     top->addWidget(toLabel);
@@ -34,14 +29,11 @@ AnalyticsPage::AnalyticsPage(AppContext& context) : app(context), analytics(cont
     top->addStretch();
     layout->addLayout(top);
 
-    totalLabel = new QLabel;
     totalLabel->setObjectName("title");
-    detailsLabel = new QLabel;
     detailsLabel->setObjectName("muted");
     layout->addWidget(totalLabel);
     layout->addWidget(detailsLabel);
 
-    table = Ui::makeTable({"Техника", "Аренд", "Выручка"});
     layout->addWidget(table);
 
     connect(mode, &QComboBox::currentIndexChanged, this, [this] {
@@ -54,20 +46,25 @@ AnalyticsPage::AnalyticsPage(AppContext& context) : app(context), analytics(cont
 }
 
 void AnalyticsPage::applyMode() {
-    const int current = mode->currentIndex();
-    fromEdit->setDisplayFormat(current == Month ? "MM.yyyy" : current == Year ? "yyyy" : "dd.MM.yyyy");
-    fromEdit->setCalendarPopup(current == Range);
-    toLabel->setVisible(current == Range);
-    toEdit->setVisible(current == Range);
+    const auto current = static_cast<Mode>(mode->currentIndex());
+    QString format = "dd.MM.yyyy";
+    if (current == Mode::Month)
+        format = "MM.yyyy";
+    else if (current == Mode::Year)
+        format = "yyyy";
+    fromEdit->setDisplayFormat(format);
+    fromEdit->setCalendarPopup(current == Mode::Range);
+    toLabel->setVisible(current == Mode::Range);
+    toEdit->setVisible(current == Mode::Range);
 }
 
 void AnalyticsPage::refresh() {
     QDate from = fromEdit->date();
     QDate to = toEdit->date();
-    if (mode->currentIndex() == Month) {
+    if (const auto current = static_cast<Mode>(mode->currentIndex()); current == Mode::Month) {
         from = QDate(from.year(), from.month(), 1);
         to = from.addMonths(1).addDays(-1);
-    } else if (mode->currentIndex() == Year) {
+    } else if (current == Mode::Year) {
         from = QDate(from.year(), 1, 1);
         to = QDate(from.year(), 12, 31);
     }

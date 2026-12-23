@@ -12,8 +12,19 @@
 namespace Theme {
 
 struct Colors {
-    QColor window, surface, alternate, border, hover, text, muted;
-    QColor accentText, selection, success, danger, busy, overdue;
+    QColor window;
+    QColor surface;
+    QColor alternate;
+    QColor border;
+    QColor hover;
+    QColor text;
+    QColor muted;
+    QColor accentText;
+    QColor selection;
+    QColor success;
+    QColor danger;
+    QColor busy;
+    QColor overdue;
 };
 
 inline const QColor Yellow = QColor::fromRgb(0xffb400);      // заливка кнопок в обеих темах
@@ -34,10 +45,10 @@ inline Colors colors() {
 // Применяет сохранённую тему ко всему приложению
 inline void apply(QApplication& app) {
     // Fusion и своя палитра дают одинаковый вид на любой системе
-    app.setStyle(QStyleFactory::create("Fusion"));
+    QApplication::setStyle(QStyleFactory::create("Fusion"));
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
     // заголовок окна в цвет темы
-    app.styleHints()->setColorScheme(isDark() ? Qt::ColorScheme::Dark : Qt::ColorScheme::Light);
+    QApplication::styleHints()->setColorScheme(isDark() ? Qt::ColorScheme::Dark : Qt::ColorScheme::Light);
 #endif
     const Colors c = colors();
 
@@ -55,11 +66,11 @@ inline void apply(QApplication& app) {
     p.setColor(QPalette::Highlight, Yellow);
     p.setColor(QPalette::HighlightedText, Graphite);
     p.setColor(QPalette::Link, c.accentText);
-    app.setPalette(p);
+    QApplication::setPalette(p);
 
-    QFont font = app.font();
+    QFont font = QApplication::font();
     font.setPointSize(10);
-    app.setFont(font);
+    QApplication::setFont(font);
 
     QString style = R"(
         QPushButton {

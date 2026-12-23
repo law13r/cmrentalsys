@@ -9,9 +9,17 @@
 #include <QString>
 #include <QTableWidget>
 #include <string>
+#include <utility>
 
 // Мелкие помощники, общие для всех окон
 namespace Ui {
+
+// Создаёт объект Qt. Удаляет его Qt: вместе с родителем (или таблицей для ячеек),
+// который назначается здесь же или при добавлении в layout, поэтому unique_ptr не нужен.
+template <class T, class... Args>
+T* make(Args&&... args) {
+    return new T(std::forward<Args>(args)...); // NOSONAR (cpp:S5025): владелец — Qt
+}
 
 inline QString qs(const std::string& s) { return QString::fromStdString(s); }
 inline QString money(double value) { return QString::number(value, 'f', 2); }
@@ -27,7 +35,7 @@ inline bool ask(QWidget* parent, const QString& question) {
 }
 
 inline QTableWidget* makeTable(const QStringList& headers) {
-    auto* table = new QTableWidget(0, headers.size());
+    auto* table = Ui::make<QTableWidget>(0, headers.size());
     table->setHorizontalHeaderLabels(headers);
     table->setProperty("list", true);
     table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
@@ -47,12 +55,12 @@ inline void addRow(QTableWidget* table, const QStringList& cells) {
     const int row = table->rowCount();
     table->insertRow(row);
     for (int i = 0; i < cells.size(); ++i)
-        table->setItem(row, i, new QTableWidgetItem(cells[i]));
+        table->setItem(row, i, Ui::make<QTableWidgetItem>(cells[i]));
 }
 
 // Вид кнопки из Theme.h: "primary", "danger" или "link"
 inline QPushButton* button(const QString& text, const char* kind = "") {
-    auto* b = new QPushButton(text);
+    auto* b = Ui::make<QPushButton>(text);
     b->setProperty("kind", kind);
     b->setCursor(Qt::PointingHandCursor);
     return b;

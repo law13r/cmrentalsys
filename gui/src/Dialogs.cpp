@@ -22,8 +22,8 @@ using Ui::qs;
 
 namespace {
 
-QDialogButtonBox* okCancel(QDialog& dialog, const QString& okText) {
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+QDialogButtonBox* okCancel(const QDialog& dialog, const QString& okText) {
+    auto* buttons = Ui::make<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     buttons->button(QDialogButtonBox::Ok)->setText(okText);
     buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
     buttons->button(QDialogButtonBox::Ok)->setProperty("kind", "primary");
@@ -35,14 +35,14 @@ QDialogButtonBox* okCancel(QDialog& dialog, const QString& okText) {
 void registerCustomer(QWidget* parent, AppContext& app) {
     QDialog dialog(parent);
     dialog.setWindowTitle("Регистрация");
-    auto* form = new QFormLayout(&dialog);
+    auto* form = Ui::make<QFormLayout>(&dialog);
     form->setContentsMargins(24, 20, 24, 20);
     form->setSpacing(10);
-    auto* userEdit = new QLineEdit;
-    auto* passEdit = new QLineEdit;
+    auto* userEdit = Ui::make<QLineEdit>();
+    auto* passEdit = Ui::make<QLineEdit>();
     passEdit->setEchoMode(QLineEdit::Password);
-    auto* nameEdit = new QLineEdit;
-    auto* phoneEdit = new QLineEdit;
+    auto* nameEdit = Ui::make<QLineEdit>();
+    auto* phoneEdit = Ui::make<QLineEdit>();
     form->addRow("Логин:", userEdit);
     form->addRow("Пароль:", passEdit);
     form->addRow("ФИО:", nameEdit);
@@ -51,7 +51,8 @@ void registerCustomer(QWidget* parent, AppContext& app) {
 
     while (dialog.exec() == QDialog::Accepted) {
         try {
-            const std::string user = Ui::text(userEdit), name = Ui::text(nameEdit);
+            const std::string user = Ui::text(userEdit);
+            const std::string name = Ui::text(nameEdit);
             app.auth.registerCustomer(user, Ui::text(passEdit), name, Ui::text(phoneEdit));
             app.journal.record(user, "Регистрация", name);
             QMessageBox::information(parent, "Готово", "Регистрация успешна. Теперь можно войти.");
@@ -68,23 +69,23 @@ bool Dialogs::login(AppContext& app) {
     QDialog dialog;
     dialog.setWindowTitle("Белобог Строительная Техника");
     dialog.setFixedWidth(360);
-    auto* outer = new QVBoxLayout(&dialog);
+    auto* outer = Ui::make<QVBoxLayout>(&dialog);
     outer->setContentsMargins(0, 0, 0, 0);
-    outer->addWidget(new HazardStripe);
-    auto* layout = new QVBoxLayout;
+    outer->addWidget(Ui::make<HazardStripe>());
+    auto* layout = Ui::make<QVBoxLayout>();
     outer->addLayout(layout);
     layout->setContentsMargins(36, 24, 36, 24);
     layout->setSpacing(10);
 
-    auto* title = new QLabel("Аренда техники");
+    auto* title = Ui::make<QLabel>("Аренда техники");
     title->setObjectName("title");
     title->setAlignment(Qt::AlignCenter);
-    auto* subtitle = new QLabel("Войдите, чтобы продолжить");
+    auto* subtitle = Ui::make<QLabel>("Войдите, чтобы продолжить");
     subtitle->setObjectName("muted");
     subtitle->setAlignment(Qt::AlignCenter);
-    auto* userEdit = new QLineEdit;
+    auto* userEdit = Ui::make<QLineEdit>();
     userEdit->setPlaceholderText("Логин");
-    auto* passEdit = new QLineEdit;
+    auto* passEdit = Ui::make<QLineEdit>();
     passEdit->setPlaceholderText("Пароль");
     passEdit->setEchoMode(QLineEdit::Password);
 
@@ -109,7 +110,7 @@ bool Dialogs::login(AppContext& app) {
     layout->addWidget(signUp);
     layout->addWidget(theme);
 
-    const auto tryLogin = [&] {
+    const auto tryLogin = [&app, &dialog, userEdit, passEdit] {
         try {
             const Customer& user = app.auth.login(Ui::text(userEdit), Ui::text(passEdit));
             app.journal.record(user.getLogin(), user.isAdmin() ? "Вход администратора" : "Вход в систему");
@@ -120,7 +121,7 @@ bool Dialogs::login(AppContext& app) {
         }
     };
     QObject::connect(enter, &QPushButton::clicked, &dialog, tryLogin);
-    QObject::connect(signUp, &QPushButton::clicked, &dialog, [&] { registerCustomer(&dialog, app); });
+    QObject::connect(signUp, &QPushButton::clicked, &dialog, [&dialog, &app] { registerCustomer(&dialog, app); });
 
     return dialog.exec() == QDialog::Accepted;
 }
@@ -132,17 +133,17 @@ bool Dialogs::book(QWidget* parent, AppContext& app, int equipmentId) {
 
         QDialog dialog(parent);
         dialog.setWindowTitle("Аренда: " + qs(item.getName()));
-        auto* form = new QFormLayout(&dialog);
+        auto* form = Ui::make<QFormLayout>(&dialog);
         form->setContentsMargins(24, 20, 24, 20);
         form->setSpacing(10);
-        auto* startEdit = new QDateEdit(Ui::toQDate(today));
+        auto* startEdit = Ui::make<QDateEdit>(Ui::toQDate(today));
         startEdit->setDisplayFormat("dd.MM.yyyy");
         startEdit->setCalendarPopup(true);
         startEdit->setDateRange(Ui::toQDate(today), Ui::toQDate(today.plusDays(BookingLimits::MaxAdvanceDays)));
-        auto* daysSpin = new QSpinBox;
+        auto* daysSpin = Ui::make<QSpinBox>();
         daysSpin->setRange(1, BookingLimits::MaxRentalDays);
-        auto* costLabel = new QLabel;
-        const auto updateCost = [&] { costLabel->setText(Ui::money(item.calculateCost(daysSpin->value()))); };
+        auto* costLabel = Ui::make<QLabel>();
+        const auto updateCost = [costLabel, &item, daysSpin] { costLabel->setText(Ui::money(item.calculateCost(daysSpin->value()))); };
         QObject::connect(daysSpin, &QSpinBox::valueChanged, &dialog, updateCost);
         updateCost();
         form->addRow("Дата начала:", startEdit);
@@ -157,8 +158,7 @@ bool Dialogs::book(QWidget* parent, AppContext& app, int equipmentId) {
 
         if (!app.availability.isFree(equipmentId, start, days)) {
             QString message = "Техника занята в выбранный период.\n";
-            const auto analogs = app.advisor.freeAnalogs(item, start, days);
-            if (!analogs.empty()) {
+            if (const auto analogs = app.advisor.freeAnalogs(item, start, days); !analogs.empty()) {
                 message += "\nСвободна на эти даты техника того же типа:\n";
                 for (const Equipment* a : analogs)
                     message += QString("  ID %1 %2 — %3\n")
@@ -201,14 +201,14 @@ bool Dialogs::addEquipment(QWidget* parent, AppContext& app) {
     QDialog dialog(parent);
     dialog.setWindowTitle("Добавить технику");
     dialog.setMinimumWidth(380);
-    auto* layout = new QVBoxLayout(&dialog);
+    auto* layout = Ui::make<QVBoxLayout>(&dialog);
     layout->setContentsMargins(24, 20, 24, 20);
     layout->setSpacing(10);
-    auto* form = new QFormLayout;
-    auto* typeBox = new QComboBox;
+    auto* form = Ui::make<QFormLayout>();
+    auto* typeBox = Ui::make<QComboBox>();
     for (const auto& type : types) typeBox->addItem(qs(type.title));
-    auto* nameEdit = new QLineEdit;
-    auto* rateSpin = new QDoubleSpinBox;
+    auto* nameEdit = Ui::make<QLineEdit>();
+    auto* rateSpin = Ui::make<QDoubleSpinBox>();
     rateSpin->setRange(0.01, 1e9);
     form->addRow("Тип:", typeBox);
     form->addRow("Название/модель:", nameEdit);
@@ -216,20 +216,20 @@ bool Dialogs::addEquipment(QWidget* parent, AppContext& app) {
     layout->addLayout(form);
 
     // поля, зависящие от типа техники, строятся по реестру EquipmentFactory
-    auto* extrasForm = new QFormLayout;
+    auto* extrasForm = Ui::make<QFormLayout>();
     layout->addLayout(extrasForm);
     std::vector<QAbstractSpinBox*> inputs;
-    const auto rebuild = [&] {
+    const auto rebuild = [&types, typeBox, extrasForm, &inputs] {
         while (extrasForm->rowCount() > 0) extrasForm->removeRow(0);
         inputs.clear();
         for (const auto& field : types[static_cast<std::size_t>(typeBox->currentIndex())].fields) {
             QAbstractSpinBox* input;
             if (field.integer) {
-                auto* spin = new QSpinBox;
+                auto* spin = Ui::make<QSpinBox>();
                 spin->setRange(static_cast<int>(field.minValue), static_cast<int>(field.maxValue));
                 input = spin;
             } else {
-                auto* spin = new QDoubleSpinBox;
+                auto* spin = Ui::make<QDoubleSpinBox>();
                 spin->setRange(field.minValue, 1e9);
                 input = spin;
             }
@@ -247,7 +247,7 @@ bool Dialogs::addEquipment(QWidget* parent, AppContext& app) {
             const std::string name = Ui::text(nameEdit);
             std::vector<std::string> extras;
             for (auto* input : inputs) {
-                if (auto* whole = qobject_cast<QSpinBox*>(input))
+                if (const auto* whole = qobject_cast<QSpinBox*>(input))
                     extras.push_back(std::to_string(whole->value()));
                 else
                     extras.push_back(numToString(static_cast<QDoubleSpinBox*>(input)->value()));
@@ -269,18 +269,18 @@ bool Dialogs::editProfile(QWidget* parent, AppContext& app) {
     QDialog dialog(parent);
     dialog.setWindowTitle("Настройки учётной записи");
     dialog.setMinimumWidth(420);
-    auto* form = new QFormLayout(&dialog);
+    auto* form = Ui::make<QFormLayout>(&dialog);
     form->setContentsMargins(24, 20, 24, 20);
     form->setSpacing(10);
-    auto* info = new QLabel(QString("Логин: %1 (%2)")
+    auto* info = Ui::make<QLabel>(QString("Логин: %1 (%2)")
                                 .arg(qs(user.getLogin()), user.isAdmin() ? "администратор" : "клиент"));
     info->setObjectName("muted");
-    auto* nameEdit = new QLineEdit(qs(user.getFullName()));
-    auto* phoneEdit = new QLineEdit(qs(user.getPhone()));
-    auto* hint = new QLabel("Чтобы не менять пароль, оставьте поля ниже пустыми.");
+    auto* nameEdit = Ui::make<QLineEdit>(qs(user.getFullName()));
+    auto* phoneEdit = Ui::make<QLineEdit>(qs(user.getPhone()));
+    auto* hint = Ui::make<QLabel>("Чтобы не менять пароль, оставьте поля ниже пустыми.");
     hint->setObjectName("muted");
     const auto passwordEdit = [] {
-        auto* edit = new QLineEdit;
+        auto* edit = Ui::make<QLineEdit>();
         edit->setEchoMode(QLineEdit::Password);
         return edit;
     };

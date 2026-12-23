@@ -78,4 +78,4 @@ out/
 # qt files
 .qtcreator/
 build/
-CMakeLists.txt/
+CMakeLists.txt
