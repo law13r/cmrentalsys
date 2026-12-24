@@ -77,7 +77,7 @@ bool Dialogs::login(AppContext& app) {
     layout->setContentsMargins(36, 24, 36, 24);
     layout->setSpacing(10);
 
-    auto* title = Ui::make<QLabel>("Аренда техники");
+    auto* title = Ui::make<QLabel>("Belobog");
     title->setObjectName("title");
     title->setAlignment(Qt::AlignCenter);
     auto* subtitle = Ui::make<QLabel>("Войдите, чтобы продолжить");
