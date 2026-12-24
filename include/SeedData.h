@@ -1,5 +1,5 @@
 #pragma once
-#include <string>
+#include <filesystem>
 
 // Стартовые данные для демонстрации. Записываются только в «чистую» базу:
 // технику — если файл техники пуст или отсутствует и заказов ещё нет;
@@ -7,6 +7,6 @@
 namespace SeedData {
 
 // Вызывается до загрузки репозиториев. FileException при ошибках ввода-вывода.
-void install(const std::string& equipmentPath, const std::string& customersPath, const std::string& ordersPath);
+void install(const std::filesystem::path& equipmentPath, const std::filesystem::path& customersPath, const std::filesystem::path& ordersPath);
 
 } // namespace SeedData

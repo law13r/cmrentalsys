@@ -297,7 +297,8 @@ bool Dialogs::editProfile(QWidget* parent, AppContext& app) {
     form->addRow(okCancel(dialog, "Сохранить"));
 
     while (dialog.exec() == QDialog::Accepted) {
-        const std::string current = Ui::text(currentEdit), fresh = Ui::text(newEdit);
+        const std::string current = Ui::text(currentEdit);
+        const std::string fresh = Ui::text(newEdit);
         if (fresh != Ui::text(repeatEdit)) {
             QMessageBox::warning(&dialog, "Ошибка", "Новые пароли не совпадают.");
             continue;

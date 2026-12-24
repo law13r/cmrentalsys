@@ -12,7 +12,7 @@ RentalSystem::RentalSystem(const std::string& equipmentPath,
       auth(customers), availability(orders, clock), advisor(equipment, availability, clock),
       catalog(equipment, orders), rental(equipment, orders, availability, clock),
       reports(console, equipment, customers, orders, availability, clock),
-      bookingWizard(console, auth, rental, availability, advisor, reports, clock, journal),
+      bookingWizard({console, auth, rental, availability, advisor, reports, clock, journal}),
       guestMenu(console, auth, journal),
       customerMenu(console, auth, rental, bookingWizard, reports, clock, journal),
       adminMenu(console, auth, catalog, reports, clock, journal) {}

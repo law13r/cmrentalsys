@@ -40,8 +40,8 @@ const std::vector<std::string> Customers = {
 
 } // namespace
 
-void SeedData::install(const std::string& equipmentPath, const std::string& customersPath,
-                       const std::string& ordersPath) {
+void SeedData::install(const std::filesystem::path& equipmentPath, const std::filesystem::path& customersPath,
+                       const std::filesystem::path& ordersPath) {
     if (FileStorage::readLines(equipmentPath).empty() && FileStorage::readLines(ordersPath).empty())
         FileStorage::writeLines(equipmentPath, Equipment);
 

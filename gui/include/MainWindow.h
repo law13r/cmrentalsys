@@ -1,12 +1,15 @@
 #pragma once
 #include "AppContext.h"
+#include "BusyPeriod.h"
 
 #include <QMainWindow>
+#include <vector>
 
 class AnalyticsPage;
 class QDateEdit;
 class QLabel;
 class QTableWidget;
+class QTableWidgetItem;
 
 // Главное окно: набор вкладок зависит от того, клиент вошёл или администратор
 class MainWindow : public QMainWindow {
@@ -28,7 +31,12 @@ class MainWindow : public QMainWindow {
     QWidget* calendarPage();
 
     void refresh(); // перечитывает все таблицы из данных программы
+    void refreshCatalog();
+    void refreshOrders();
+    void refreshCustomers();
+    void refreshJournal();
     void refreshCalendar();
+    QTableWidgetItem* calendarCell(const std::vector<BusyPeriod>& periods, const Date& day) const;
     QString statusOf(const Order& order) const;
     void returnSelected();
     void removeSelected();

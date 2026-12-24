@@ -24,15 +24,15 @@ namespace {
 constexpr int CalendarDays = 14;
 
 QWidget* padded(QWidget* content) {
-    auto* page = new QWidget;
-    auto* layout = new QVBoxLayout(page);
+    auto* page = Ui::make<QWidget>();
+    auto* layout = Ui::make<QVBoxLayout>(page);
     layout->setContentsMargins(20, 16, 20, 16);
     layout->addWidget(content);
     return page;
 }
 
 // цвет текста в ячейках столбца, равных указанному значению
-void paint(QTableWidget* table, int column, const QString& prefix, const QColor& color) {
+void paint(const QTableWidget* table, int column, const QString& prefix, const QColor& color) {
     for (int row = 0; row < table->rowCount(); ++row)
         if (auto* cell = table->item(row, column); cell->text().startsWith(prefix)) cell->setForeground(color);
 }
@@ -43,7 +43,7 @@ MainWindow::MainWindow(AppContext& context) : app(context), admin(context.auth.c
     setWindowTitle("Белобог Строительная Техника — " + login);
     resize(1100, 600);
 
-    auto* tabs = new QTabWidget;
+    auto* tabs = Ui::make<QTabWidget>();
     tabs->addTab(catalogPage(), "Каталог");
     tabs->addTab(ordersPage(), admin ? "Все заказы" : "Мои заказы");
     tabs->addTab(calendarPage(), "Календарь занятости");
@@ -54,7 +54,7 @@ MainWindow::MainWindow(AppContext& context) : app(context), admin(context.auth.c
         journalTable->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
         journalTable->horizontalHeader()->setStretchLastSection(true);
         tabs->addTab(padded(journalTable), "Журнал действий");
-        analyticsPage = new AnalyticsPage(app);
+        analyticsPage = Ui::make<AnalyticsPage>(app);
         tabs->addTab(analyticsPage, "Аналитика");
     }
 
@@ -74,18 +74,18 @@ MainWindow::MainWindow(AppContext& context) : app(context), admin(context.auth.c
     connect(profile, &QPushButton::clicked, this, [this] {
         if (Dialogs::editProfile(this, app)) refresh();
     });
-    auto* corner = new QWidget;
-    auto* cornerLayout = new QHBoxLayout(corner);
+    auto* corner = Ui::make<QWidget>();
+    auto* cornerLayout = Ui::make<QHBoxLayout>(corner);
     cornerLayout->setContentsMargins(0, 6, 16, 6);
     cornerLayout->addWidget(theme);
     cornerLayout->addWidget(profile);
     cornerLayout->addWidget(logout);
     tabs->setCornerWidget(corner);
-    auto* central = new QWidget;
-    auto* centralLayout = new QVBoxLayout(central);
+    auto* central = Ui::make<QWidget>();
+    auto* centralLayout = Ui::make<QVBoxLayout>(central);
     centralLayout->setContentsMargins(0, 0, 0, 0);
     centralLayout->setSpacing(0);
-    centralLayout->addWidget(new HazardStripe);
+    centralLayout->addWidget(Ui::make<HazardStripe>());
     centralLayout->addWidget(tabs);
     setCentralWidget(central);
 
@@ -94,14 +94,14 @@ MainWindow::MainWindow(AppContext& context) : app(context), admin(context.auth.c
 }
 
 QWidget* MainWindow::catalogPage() {
-    auto* page = new QWidget;
-    auto* layout = new QVBoxLayout(page);
+    auto* page = Ui::make<QWidget>();
+    auto* layout = Ui::make<QVBoxLayout>(page);
     layout->setContentsMargins(20, 16, 20, 16);
     layout->setSpacing(12);
     catalogTable = Ui::makeTable({"ID", "Тип", "Название", "Характеристики", "Тариф/сутки", "Наличие"});
     layout->addWidget(catalogTable);
 
-    auto* buttons = new QHBoxLayout;
+    auto* buttons = Ui::make<QHBoxLayout>();
     buttons->addStretch();
     if (admin) {
         auto* add = Ui::button("Добавить технику", "primary");
@@ -126,15 +126,15 @@ QWidget* MainWindow::catalogPage() {
 }
 
 QWidget* MainWindow::ordersPage() {
-    auto* page = new QWidget;
-    auto* layout = new QVBoxLayout(page);
+    auto* page = Ui::make<QWidget>();
+    auto* layout = Ui::make<QVBoxLayout>(page);
     layout->setContentsMargins(20, 16, 20, 16);
     layout->setSpacing(12);
     ordersTable = Ui::makeTable({"Заказ", "Клиент", "Техника", "С даты", "Суток", "Сумма", "Статус"});
     layout->addWidget(ordersTable);
 
-    auto* bottom = new QHBoxLayout;
-    revenueLabel = new QLabel;
+    auto* bottom = Ui::make<QHBoxLayout>();
+    revenueLabel = Ui::make<QLabel>();
     bottom->addWidget(revenueLabel);
     bottom->addStretch();
     if (!admin) {
@@ -147,22 +147,22 @@ QWidget* MainWindow::ordersPage() {
 }
 
 QWidget* MainWindow::calendarPage() {
-    auto* page = new QWidget;
-    auto* layout = new QVBoxLayout(page);
+    auto* page = Ui::make<QWidget>();
+    auto* layout = Ui::make<QVBoxLayout>(page);
     layout->setContentsMargins(20, 16, 20, 16);
     layout->setSpacing(12);
-    auto* top = new QHBoxLayout;
-    calendarFrom = new QDateEdit(Ui::toQDate(app.clock.today()));
+    auto* top = Ui::make<QHBoxLayout>();
+    calendarFrom = Ui::make<QDateEdit>(Ui::toQDate(app.clock.today()));
     calendarFrom->setDisplayFormat("dd.MM.yyyy");
     calendarFrom->setCalendarPopup(true);
     connect(calendarFrom, &QDateEdit::dateChanged, this, [this] { refreshCalendar(); });
-    top->addWidget(new QLabel("Начиная с:"));
+    top->addWidget(Ui::make<QLabel>("Начиная с:"));
     top->addWidget(calendarFrom);
     top->addStretch();
-    legendLabel = new QLabel;
+    legendLabel = Ui::make<QLabel>();
     top->addWidget(legendLabel);
     layout->addLayout(top);
-    calendarTable = new QTableWidget;
+    calendarTable = Ui::make<QTableWidget>();
     calendarTable->setFocusPolicy(Qt::NoFocus);
     calendarTable->verticalHeader()->setDefaultSectionSize(38);
     calendarTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -188,60 +188,72 @@ QString MainWindow::statusOf(const Order& order) const {
 void MainWindow::refresh() {
     try {
         app.rental.syncAvailability(); // дата могла смениться, пока окно открыто
-
-        catalogTable->setRowCount(0);
-        for (const auto& e : app.equipment.all())
-            Ui::addRow(catalogTable, {QString::number(e->getId()), qs(e->getType()), qs(e->getName()),
-                                      qs(e->getSpecs()), Ui::money(e->getDailyRate()),
-                                      e->isAvailable() ? "СВОБОДНА" : "ЗАНЯТА"});
-        // вместо внутреннего имени типа показываем русское название
-        for (int row = 0; row < catalogTable->rowCount(); ++row) {
-            auto* cell = catalogTable->item(row, 1);
-            for (const auto& type : EquipmentFactory::types())
-                if (cell->text() == qs(type.typeName)) cell->setText(qs(type.title));
-        }
-
-        const Theme::Colors colors = Theme::colors();
-        paint(catalogTable, 5, "СВОБОДНА", colors.success);
-        paint(catalogTable, 5, "ЗАНЯТА", colors.danger);
-
-        const int userId = app.auth.currentUser().getId();
-        double total = 0;
-        ordersTable->setRowCount(0);
-        for (const auto& o : app.orders.all()) {
-            if (!admin && o.customerId != userId) continue;
-            const Customer* c = app.customers.findById(o.customerId);
-            const Equipment* e = app.equipment.find(o.equipmentId);
-            Ui::addRow(ordersTable, {QString::number(o.id), c ? qs(c->getLogin()) : QString::number(o.customerId),
-                                     e ? qs(e->getName()) : QString("ID %1 (удалена)").arg(o.equipmentId),
-                                     qs(o.startDate), QString::number(o.days), Ui::money(o.totalCost), statusOf(o)});
-            total += o.totalCost;
-        }
-        paint(ordersTable, 6, "АКТИВЕН", colors.accentText);
-        paint(ordersTable, 6, "БРОНЬ", colors.muted);
-        paint(ordersTable, 6, "ВОЗВРАЩЕН", colors.success);
-        paint(ordersTable, 6, "ПРОСРОЧЕН", colors.danger);
-        revenueLabel->setVisible(admin);
-        revenueLabel->setText("Общая сумма заказов: " + Ui::money(total));
-
+        refreshCatalog();
+        refreshOrders();
         refreshCalendar();
-
         if (admin) {
             analyticsPage->refresh();
-            customersTable->setRowCount(0);
-            for (const auto& c : app.customers.all())
-                Ui::addRow(customersTable, {QString::number(c.getId()), qs(c.getLogin()), qs(c.getFullName()),
-                                            qs(c.getPhone()), c.isAdmin() ? "администратор" : "клиент"});
-
-            journalTable->setRowCount(0);
-            for (const auto& line : app.journal.entries()) {
-                const auto f = splitString(line, '|');
-                if (f.size() < 3) continue;
-                Ui::addRow(journalTable, {qs(f[0]), qs(f[1]), qs(f[2]), f.size() > 3 ? qs(f[3]) : QString()});
-            }
+            refreshCustomers();
+            refreshJournal();
         }
     } catch (const RentalException& e) {
         QMessageBox::warning(this, "Ошибка", e.what());
+    }
+}
+
+void MainWindow::refreshCatalog() {
+    catalogTable->setRowCount(0);
+    for (const auto& e : app.equipment.all())
+        Ui::addRow(catalogTable, {QString::number(e->getId()), qs(e->getType()), qs(e->getName()),
+                                  qs(e->getSpecs()), Ui::money(e->getDailyRate()),
+                                  e->isAvailable() ? "СВОБОДНА" : "ЗАНЯТА"});
+    // вместо внутреннего имени типа показываем русское название
+    for (int row = 0; row < catalogTable->rowCount(); ++row) {
+        auto* cell = catalogTable->item(row, 1);
+        for (const auto& type : EquipmentFactory::types())
+            if (cell->text() == qs(type.typeName)) cell->setText(qs(type.title));
+    }
+
+    const Theme::Colors colors = Theme::colors();
+    paint(catalogTable, 5, "СВОБОДНА", colors.success);
+    paint(catalogTable, 5, "ЗАНЯТА", colors.danger);
+}
+
+void MainWindow::refreshOrders() {
+    const Theme::Colors colors = Theme::colors();
+    const int userId = app.auth.currentUser().getId();
+    double total = 0;
+    ordersTable->setRowCount(0);
+    for (const auto& o : app.orders.all()) {
+        if (!admin && o.customerId != userId) continue;
+        const Customer* c = app.customers.findById(o.customerId);
+        const Equipment* e = app.equipment.find(o.equipmentId);
+        Ui::addRow(ordersTable, {QString::number(o.id), c ? qs(c->getLogin()) : QString::number(o.customerId),
+                                 e ? qs(e->getName()) : QString("ID %1 (удалена)").arg(o.equipmentId),
+                                 qs(o.startDate), QString::number(o.days), Ui::money(o.totalCost), statusOf(o)});
+        total += o.totalCost;
+    }
+    paint(ordersTable, 6, "АКТИВЕН", colors.accentText);
+    paint(ordersTable, 6, "БРОНЬ", colors.muted);
+    paint(ordersTable, 6, "ВОЗВРАЩЕН", colors.success);
+    paint(ordersTable, 6, "ПРОСРОЧЕН", colors.danger);
+    revenueLabel->setVisible(admin);
+    revenueLabel->setText("Общая сумма заказов: " + Ui::money(total));
+}
+
+void MainWindow::refreshCustomers() {
+    customersTable->setRowCount(0);
+    for (const auto& c : app.customers.all())
+        Ui::addRow(customersTable, {QString::number(c.getId()), qs(c.getLogin()), qs(c.getFullName()),
+                                    qs(c.getPhone()), c.isAdmin() ? "администратор" : "клиент"});
+}
+
+void MainWindow::refreshJournal() {
+    journalTable->setRowCount(0);
+    for (const auto& line : app.journal.entries()) {
+        const auto f = splitString(line, '|');
+        if (f.size() < 3) continue;
+        Ui::addRow(journalTable, {qs(f[0]), qs(f[1]), qs(f[2]), f.size() > 3 ? qs(f[3]) : QString()});
     }
 }
 
@@ -257,7 +269,8 @@ void MainWindow::refreshCalendar() {
     calendarTable->setRowCount(static_cast<int>(items.size()));
     calendarTable->setColumnCount(CalendarDays);
 
-    QStringList days, names;
+    QStringList days;
+    QStringList names;
     for (int i = 0; i < CalendarDays; ++i)
         days << Ui::toQDate(from.plusDays(i)).toString("dd.MM");
     for (const auto& e : items)
@@ -268,22 +281,25 @@ void MainWindow::refreshCalendar() {
 
     for (int row = 0; row < static_cast<int>(items.size()); ++row) {
         const auto periods = app.availability.busyPeriods(items[static_cast<std::size_t>(row)]->getId());
-        for (int col = 0; col < CalendarDays; ++col) {
-            const Date day = from.plusDays(col);
-            const auto busy = std::ranges::find_if(periods, [&day](const BusyPeriod& p) {
-                return p.from <= day && day < p.to;
-            });
-            auto* cell = new QTableWidgetItem;
-            if (busy != periods.end()) {
-                cell->setBackground(busy->overdue ? colors.overdue : colors.busy);
-                if (admin) {
-                    cell->setToolTip(QString("Заказ #%1").arg(busy->orderId));
-                    cell->setData(Qt::UserRole, busy->orderId);
-                }
-            }
-            calendarTable->setItem(row, col, cell);
-        }
+        for (int col = 0; col < CalendarDays; ++col)
+            calendarTable->setItem(row, col, calendarCell(periods, from.plusDays(col)));
     }
+}
+
+QTableWidgetItem* MainWindow::calendarCell(const std::vector<BusyPeriod>& periods, const Date& day) const {
+    auto* cell = Ui::make<QTableWidgetItem>();
+    const auto busy = std::ranges::find_if(periods, [&day](const BusyPeriod& p) {
+        return p.from <= day && day < p.to;
+    });
+    if (busy == periods.end()) return cell;
+
+    const Theme::Colors colors = Theme::colors();
+    cell->setBackground(busy->overdue ? colors.overdue : colors.busy);
+    if (admin) {
+        cell->setToolTip(QString("Заказ #%1").arg(busy->orderId));
+        cell->setData(Qt::UserRole, busy->orderId);
+    }
+    return cell;
 }
 
 void MainWindow::showOrder(int orderId) {

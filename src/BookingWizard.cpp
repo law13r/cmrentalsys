@@ -2,12 +2,10 @@
 #include "BookingLimits.h"
 #include <format>
 
-BookingWizard::BookingWizard(Console& consoleIO, AuthService& authService, RentalService& rentalService,
-                             const AvailabilityService& availabilityService, const BookingAdvisor& bookingAdvisor,
-                             const Reports& reportPrinter, const Clock& systemClock, const ActionLog& actionLog)
-    : console(consoleIO), auth(authService), rental(rentalService), availability(availabilityService),
-      advisor(bookingAdvisor), reports(reportPrinter), clock(systemClock),
-      journal(actionLog) {}
+BookingWizard::BookingWizard(const Services& services)
+    : console(services.console), auth(services.auth), rental(services.rental),
+      availability(services.availability), advisor(services.advisor), reports(services.reports),
+      clock(services.clock), journal(services.journal) {}
 
 void BookingWizard::printUpcomingBusyPeriods(const Equipment& item) const {
     const Date today = clock.today();

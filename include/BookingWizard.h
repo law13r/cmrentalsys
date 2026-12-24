@@ -27,10 +27,19 @@ class BookingWizard {
     std::optional<Date> resolveConflict(const Equipment& item, const Date& start, int days);
 
 public:
-    BookingWizard(Console& consoleIO, AuthService& authService, RentalService& rentalService,
-                  const AvailabilityService& availabilityService, const BookingAdvisor& bookingAdvisor,
-                  const Reports& reportPrinter, const Clock& systemClock,
-                  const ActionLog& actionLog);
+    // Компоненты, которыми пользуется диалог; должны жить дольше него
+    struct Services {
+        Console& console;
+        AuthService& auth;
+        RentalService& rental;
+        const AvailabilityService& availability;
+        const BookingAdvisor& advisor;
+        const Reports& reports;
+        const Clock& clock;
+        const ActionLog& journal;
+    };
+
+    explicit BookingWizard(const Services& services);
 
     void run();
 };

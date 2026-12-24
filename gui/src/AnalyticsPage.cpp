@@ -46,25 +46,27 @@ AnalyticsPage::AnalyticsPage(AppContext& context) : app(context), analytics(cont
 }
 
 void AnalyticsPage::applyMode() {
+    using enum Mode;
     const auto current = static_cast<Mode>(mode->currentIndex());
     QString format = "dd.MM.yyyy";
-    if (current == Mode::Month)
+    if (current == Month)
         format = "MM.yyyy";
-    else if (current == Mode::Year)
+    else if (current == Year)
         format = "yyyy";
     fromEdit->setDisplayFormat(format);
-    fromEdit->setCalendarPopup(current == Mode::Range);
-    toLabel->setVisible(current == Mode::Range);
-    toEdit->setVisible(current == Mode::Range);
+    fromEdit->setCalendarPopup(current == Range);
+    toLabel->setVisible(current == Range);
+    toEdit->setVisible(current == Range);
 }
 
 void AnalyticsPage::refresh() {
     QDate from = fromEdit->date();
     QDate to = toEdit->date();
-    if (const auto current = static_cast<Mode>(mode->currentIndex()); current == Mode::Month) {
+    using enum Mode;
+    if (const auto current = static_cast<Mode>(mode->currentIndex()); current == Month) {
         from = QDate(from.year(), from.month(), 1);
         to = from.addMonths(1).addDays(-1);
-    } else if (current == Mode::Year) {
+    } else if (current == Year) {
         from = QDate(from.year(), 1, 1);
         to = QDate(from.year(), 12, 31);
     }

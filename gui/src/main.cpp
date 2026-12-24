@@ -10,37 +10,48 @@
 #include <QTranslator>
 #include <iostream>
 #include <sstream>
+#include <string>
+
+namespace {
+
+// Загружает данные. Предупреждения о повреждённых строках идут в std::cerr — в окне их иначе не видно,
+// поэтому они перехватываются и возвращаются строкой.
+std::string loadData(AppContext& app) {
+    std::ostringstream warnings;
+    auto* console = std::cerr.rdbuf(warnings.rdbuf());
+    try {
+        app.loadAll();
+    } catch (...) {
+        std::cerr.rdbuf(console);
+        throw;
+    }
+    std::cerr.rdbuf(console);
+    return warnings.str();
+}
+
+} // namespace
 
 int main(int argc, char* argv[]) {
     QApplication qt(argc, argv);
     Theme::apply(qt);
-    qt.setWindowIcon(QIcon(":/resources/app.png")); // значок в заголовке всех окон и на панели задач
+    QApplication::setWindowIcon(QIcon(":/resources/app.png")); // значок в заголовке всех окон и на панели задач
 
     // русские надписи на стандартных кнопках («Да», «Нет», «Отмена»)
-    QTranslator translator;
-    if (translator.load("qtbase_ru", QLibraryInfo::path(QLibraryInfo::TranslationsPath)))
-        qt.installTranslator(&translator);
+    // владелец переводчика — qt, поэтому он живёт, пока работает приложение
+    if (auto* translator = Ui::make<QTranslator>(&qt);
+        translator->load("qtbase_ru", QLibraryInfo::path(QLibraryInfo::TranslationsPath)))
+        QApplication::installTranslator(translator);
     try {
         AppContext app;
 
-        // предупреждения о повреждённых строках выводятся в std::cerr — в окне их иначе не видно
-        std::ostringstream warnings;
-        auto* console = std::cerr.rdbuf(warnings.rdbuf());
-        try {
-            app.loadAll();
-        } catch (...) {
-            std::cerr.rdbuf(console);
-            throw;
-        }
-        std::cerr.rdbuf(console);
-        if (!warnings.str().empty())
-            QMessageBox::warning(nullptr, "Проблемы в файлах данных", Ui::qs(warnings.str()));
+        if (const std::string warnings = loadData(app); !warnings.empty())
+            QMessageBox::warning(nullptr, "Проблемы в файлах данных", Ui::qs(warnings));
 
         int code = MainWindow::LogoutCode;
         while (code == MainWindow::LogoutCode && Dialogs::login(app)) {
             MainWindow window(app);
             window.show();
-            code = qt.exec();
+            code = QApplication::exec();
         }
         app.saveAll();
         return 0;
